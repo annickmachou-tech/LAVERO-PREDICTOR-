@@ -1,963 +1,236 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
- <meta name="theme-color" content="#070b17" />
-<link rel="manifest" href="./manifest.json" />
-  
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LAVERO PREDICTOR — Saison 2026-2027</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      font-family: 'Space Grotesk', sans-serif;
-      background: radial-gradient(circle at top, #101936 0%, #070b17 65%, #04060d 100%);
-      color: #f8fafc;
-      min-height: 100vh;
-    }
-    .font-display {
-      font-family: 'Syne', sans-serif;
-    }
-    .prono-option.active {
-      border-color: #38bdf8;
-      background: rgba(56, 189, 248, 0.14);
-      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
-    }
-  </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070b17"><link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
+<title>LAVERO PREDICTOR — Saison 2026-2027</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Space Grotesk',sans-serif;background:radial-gradient(circle at top,#101936 0%,#070b17 65%,#04060d 100%);color:#f8fafc;min-height:100vh}
+.font-display{font-family:'Syne',sans-serif}
+.bar::-webkit-scrollbar{display:none}.bar{scrollbar-width:none}
+.cbtn.on{border-color:#38bdf8;background:rgba(56,189,248,.16);color:#7dd3fc}
+</style>
 </head>
-<body class="pb-24">
-  <header class="max-w-4xl mx-auto px-4 pt-6 pb-4 space-y-4">
-    <div class="flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center font-display font-extrabold text-slate-950 text-lg shadow-lg">
-          LP
-        </div>
-        <div>
-          <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-none">LAVERO PREDICTOR</h1>
-          <p id="headerSubtitle" class="text-xs text-cyan-300 font-semibold mt-1">Sélection par blocs • 2 pronostics par duel • Saison 2026-2027</p>
-        </div>
-      </div>
-      <button id="randomMatchBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-xs font-bold shadow">
-        🎲 Aléatoire
-      </button>
-    </div>
-
-    <!-- Barre POINTS / SÉRIE / RÉUSSITE + Bouton Son -->
+<body class="pb-20">
+<header class="max-w-3xl mx-auto px-4 pt-5 pb-3 space-y-3">
+  <div class="flex items-center justify-between gap-2">
     <div class="flex items-center gap-2.5">
-      <div class="flex-1 grid grid-cols-3 bg-slate-900/90 border border-white/10 rounded-2xl px-3 py-2 text-center divide-x divide-white/10">
-        <div class="px-2">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">POINTS</div>
-          <div id="hudPoints" class="font-display text-lg font-extrabold text-amber-300 leading-tight mt-0.5">0</div>
-        </div>
-        <div class="px-2">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">SÉRIE</div>
-          <div id="hudStreak" class="font-display text-lg font-extrabold text-cyan-300 leading-tight mt-0.5 flex items-center justify-center gap-1">
-            <span>0</span><span>🔥</span>
-          </div>
-        </div>
-        <div class="px-2">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">RÉUSSITE</div>
-          <div id="hudSuccess" class="font-display text-lg font-extrabold text-slate-300 leading-tight mt-0.5">—</div>
-        </div>
-      </div>
-
-      <button id="soundToggleBtn" type="button" aria-label="Activer ou couper le son" class="w-12 h-14 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-white/10 flex items-center justify-center text-cyan-300 text-lg transition shrink-0">
-        🔊
-      </button>
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center font-display font-extrabold text-slate-950">LP</div>
+      <div><h1 class="font-display text-xl font-extrabold leading-none">LAVERO PREDICTOR</h1>
+      <p id="sub" class="text-[11px] text-cyan-300 font-semibold mt-1">Matchs du jour • IA de duel</p></div>
     </div>
-  </header>
-
-  <main class="max-w-4xl mx-auto px-4 space-y-5">
-    <!-- Sélecteurs Domicile / Extérieur -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-3.5">
-        <label for="club1Select" class="block text-[11px] uppercase tracking-wider text-cyan-300 font-bold mb-1.5">🏠 Club Domicile</label>
-        <select id="club1Select" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-cyan-400"></select>
-      </div>
-      <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-3.5">
-        <label for="club2Select" class="block text-[11px] uppercase tracking-wider text-purple-300 font-bold mb-1.5">✈️ Club Extérieur</label>
-        <select id="club2Select" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-purple-400"></select>
-      </div>
-    </section>
-
-    <!-- Carte Principale : 2 Pronostics + Affiche VS + Stats Duel -->
-    <section class="bg-slate-900/85 border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-5">
-      <div class="text-center space-y-1">
-        <div class="text-xs uppercase tracking-wider text-amber-300 font-bold">★ TES 2 PRONOSTICS SUR CE DUEL</div>
-        <div class="text-xs text-slate-400 font-medium">Choisis jusqu'à 2 pronostics avant de lancer le duel</div>
-      </div>
-
-      <!-- PRONOSTIC 1 • ISSUE DU MATCH -->
-      <div class="bg-slate-950/85 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
-          <span class="text-cyan-300">PRONOSTIC 1 • ISSUE DU MATCH</span>
-          <span class="text-slate-400 normal-case font-semibold">Optionnel</span>
-        </div>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" data-p1="HOME" class="prono-option p1-btn rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-white/10 p-2.5 text-center transition">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">VICTOIRE</div>
-            <div id="p1HomeCode" class="font-display text-sm sm:text-base font-extrabold text-white mt-0.5 truncate">RMA</div>
-          </button>
-          <button type="button" data-p1="DRAW" class="prono-option p1-btn rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-white/10 p-2.5 text-center transition">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">ÉGALITÉ</div>
-            <div class="font-display text-sm sm:text-base font-extrabold text-white mt-0.5">Match Nul</div>
-          </button>
-          <button type="button" data-p1="AWAY" class="prono-option p1-btn rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-white/10 p-2.5 text-center transition">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">VICTOIRE</div>
-            <div id="p1AwayCode" class="font-display text-sm sm:text-base font-extrabold text-white mt-0.5 truncate">PSG</div>
-          </button>
-        </div>
-      </div>
-
-      <!-- PRONOSTIC 2 • BUTS & SCÉNARIO -->
-      <div class="bg-slate-950/85 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
-          <span class="text-cyan-300">PRONOSTIC 2 • BUTS & SCÉNARIO</span>
-          <span class="text-slate-400 normal-case font-semibold">Optionnel</span>
-        </div>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" data-p2="+2.5 Buts" class="prono-option p2-btn rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-white/10 p-2.5 text-center transition">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">TOTAL BUTS</div>
-            <div class="font-display text-xs sm:text-sm font-extrabold text-white mt-0.5">+2.5 Buts</div>
-          </button>
-          <button type="button" data-p2="-2.5 Buts" class="prono-option p2-btn rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-white/10 p-2.5 text-center transition">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">TOTAL BUTS</div>
-            <div class="font-display text-xs sm:text-sm font-extrabold text-white mt-0.5">-2.5 Buts</div>
-          </button>
-          <button type="button" data-p2="Oui (BTTS)" class="prono-option p2-btn rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-white/10 p-2.5 text-center transition">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">LES 2 MARQUENT</div>
-            <div class="font-display text-xs sm:text-sm font-extrabold text-white mt-0.5">Oui (BTTS)</div>
-          </button>
-        </div>
-      </div>
-
-      <!-- Bloc VS & Score / Stats du duel -->
-      <div class="bg-slate-950/90 border border-white/10 rounded-2xl p-5 text-center space-y-3">
-        <div class="flex items-center justify-center gap-6 sm:gap-10">
-          <div class="flex flex-col items-center gap-1.5">
-            <div id="vsBadge1" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300/20 to-slate-900 border border-amber-300/40 flex items-center justify-center font-display font-extrabold text-base text-amber-300">RMA</div>
-            <span id="vsLabel1" class="text-[10px] uppercase font-bold text-cyan-300">🏠 RMA • DOMICILE</span>
-          </div>
-          <div class="font-display italic font-extrabold text-xl sm:text-2xl text-cyan-300">VS</div>
-          <div class="flex flex-col items-center gap-1.5">
-            <div id="vsBadge2" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500/20 to-slate-900 border border-rose-400/40 flex items-center justify-center font-display font-extrabold text-base text-rose-300">PSG</div>
-            <span id="vsLabel2" class="text-[10px] uppercase font-bold text-purple-300">✈️ PSG • EXTÉRIEUR</span>
-          </div>
-        </div>
-
-        <div>
-          <h3 id="vsMatchTitle" class="font-display text-lg sm:text-xl font-extrabold text-white">Real Madrid vs Paris Saint-Germain</h3>
-          <p id="duelStatus" class="text-xs text-slate-400 mt-0.5">Duel très équilibré • Tout peut arriver !</p>
-        </div>
-
-        <div id="scoreBoardValue" class="font-display text-2xl sm:text-3xl font-extrabold text-cyan-300">0 - 0</div>
-
-        <div class="grid grid-cols-3 gap-2 text-center text-xs pt-1">
-          <div class="bg-slate-900/80 border border-white/10 rounded-xl p-2">
-            <div class="text-[10px] text-slate-400 uppercase font-bold">🚩 Corners</div>
-            <div id="statCorners" class="font-display font-bold text-xs sm:text-sm text-white mt-0.5">- / -</div>
-          </div>
-          <div class="bg-slate-900/80 border border-white/10 rounded-xl p-2">
-            <div class="text-[10px] text-slate-400 uppercase font-bold">🎯 Tirs cadrés</div>
-            <div id="statShots" class="font-display font-bold text-xs sm:text-sm text-white mt-0.5">- / -</div>
-          </div>
-          <div class="bg-slate-900/80 border border-white/10 rounded-xl p-2">
-            <div class="text-[10px] text-slate-400 uppercase font-bold">🟨 Cartons</div>
-            <div id="statCards" class="font-display font-bold text-xs sm:text-sm text-amber-300 mt-0.5">- / -</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Bouton Lancer le duel (max 2 lancements par duel) -->
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
-        <div id="launchCounterBadge" class="text-xs text-cyan-300 font-bold">
-          Lancements sur ce duel : 0 / 2 utilisés • 2 restants
-        </div>
-        <button id="launchDuelBtn" type="button" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500 text-slate-950 font-display font-extrabold text-sm hover:opacity-95 active:scale-95 transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed">
-          ⚡ LANCER LE DUEL 1/2 (3S)
-        </button>
-      </div>
-    </section>
-
-    <!-- Blocs Championnats & Clubs -->
-    <section class="bg-slate-900/80 border border-white/10 rounded-3xl p-4 sm:p-5 space-y-4">
-      <input id="searchInput" type="text" placeholder="🔍 Recherche rapide (club, pays, championnat)..." class="w-full bg-slate-950 border border-white/15 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-cyan-400" />
-      <div>
-        <div class="flex items-center justify-between gap-2 mb-3">
-          <h2 class="text-xs uppercase tracking-wider text-cyan-300 font-bold">🌍 BLOCS CHAMPIONNATS (31 PAYS)</h2>
-          <span id="totalClubsCounter" class="text-[11px] text-slate-400 font-semibold"></span>
-        </div>
-        <div id="leaguesGrid" class="grid grid-cols-2 gap-2.5"></div>
-      </div>
-
-      <div id="selectedLeaguePanel" class="bg-slate-950/90 border border-cyan-500/20 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h3 id="selectedLeagueTitle" class="text-xs uppercase tracking-wider text-cyan-300 font-bold">Clubs du championnat</h3>
-          <span id="selectedLeagueCount" class="text-[11px] text-slate-400 font-bold"></span>
-        </div>
-        <div id="selectedLeagueClubs" class="grid grid-cols-2 gap-2"></div>
-      </div>
-    </section>
-
-    <!-- Historique des duels -->
-    <section class="bg-slate-900/80 border border-white/10 rounded-3xl p-4 sm:p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-xs uppercase tracking-wider text-slate-300 font-bold">📜 Historique des duels</h2>
-        <button id="clearHistoryBtn" type="button" class="text-xs text-rose-400 hover:text-rose-300 font-semibold">Effacer</button>
-      </div>
-      <div id="matchHistoryContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-    </section>
-  </main>
-
-  <!-- Toast notification -->
-  <div id="toastMessage" class="fixed top-5 right-5 z-50 flex items-center gap-2 bg-slate-900 border border-cyan-400/40 text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
-    <span id="toastIcon">⚡</span>
-    <span id="toastText">Notification</span>
+    <div class="flex gap-2">
+      <button id="installBtn" class="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold active:scale-95">📲 Installer</button>
+      <button id="refBtn" class="px-3 py-2 rounded-xl bg-indigo-600 text-xs font-bold active:scale-95">🔄</button>
+    </div>
   </div>
+  <input id="q" placeholder="🔍 Pays, championnat ou club..." class="w-full bg-slate-950 border border-white/15 rounded-2xl px-4 py-2.5 text-sm placeholder:text-slate-500 focus:outline-none focus:border-cyan-400">
+  <div id="countries" class="bar flex gap-2 overflow-x-auto pb-1"></div>
+</header>
+<main class="max-w-3xl mx-auto px-4 space-y-3">
+  <div id="status" class="text-xs text-slate-400"></div>
+  <div id="list" class="space-y-3"></div>
+</main>
+<div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-cyan-400/40 px-4 py-2 rounded-2xl text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-opacity"></div>
+<div style="position:fixed;bottom:12px;left:12px;z-index:45;background:rgba(9,13,32,.9);border:1px solid rgba(56,189,248,.35);padding:5px 10px;border-radius:12px;font-size:11px;font-weight:700">👀 Visites : <span id="visits" style="color:#38bdf8">...</span></div>
 
-  <script>
-    const LEAGUES_META = [
-      {
-        flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', country: 'Angleterre', league: 'Premier League (2026–2027)',
-        clubs: [
-          'AFC Bournemouth', 'Arsenal FC', 'Aston Villa', 'Brentford FC',
-          'Brighton & Hove Albion', 'Chelsea FC', 'Coventry City', 'Crystal Palace',
-          'Everton FC', 'Fulham FC', 'Ipswich Town', 'Leeds United',
-          'Liverpool FC', 'Manchester City', 'Manchester United', 'Newcastle United',
-          'Nottingham Forest', 'Sunderland AFC', 'Tottenham Hotspur', 'Hull City'
-        ]
-      },
-      {
-        flag: '🇪🇸', country: 'Espagne', league: 'La Liga (2026–2027)',
-        clubs: [
-          'Athletic Club', 'Atlético de Madrid', 'Celta de Vigo', 'Deportivo Alavés',
-          'Deportivo La Corogne', 'Elche CF', 'Espanyol de Barcelone', 'FC Barcelone',
-          'Getafe CF', 'Levante UD', 'Málaga CF', 'Osasuna',
-          'Racing de Santander', 'Rayo Vallecano', 'Real Betis', 'Real Madrid',
-          'Real Sociedad', 'Séville FC', 'Valence CF', 'Villarreal CF'
-        ]
-      },
-      {
-        flag: '🇮🇹', country: 'Italie', league: 'Serie A (2026–2027)',
-        clubs: [
-          'AC Milan', 'ACF Fiorentina', 'AC Monza', 'Atalanta Bergame',
-          'Bologne FC 1909', 'Cagliari Calcio', 'Como 1907', 'Frosinone Calcio',
-          'Genoa CFC', 'Inter Milan', 'Juventus', 'Lazio',
-          'Lecce', 'Napoli', 'Parma Calcio 1913', 'AS Roma',
-          'Sassuolo', 'Torino', 'Udinese', 'Venezia FC'
-        ]
-      },
-      {
-        flag: '🇩🇪', country: 'Allemagne', league: 'Bundesliga (2026–2027)',
-        clubs: [
-          '1. FC Cologne', '1. FC Union Berlin', '1. FSV Mayence 05', 'Bayer 04 Leverkusen',
-          'Bayern Munich', 'Borussia Dortmund', 'Borussia Mönchengladbach', 'Eintracht Francfort',
-          'FC Augsbourg', 'FC Schalke 04', 'Hambourg SV', 'RB Leipzig',
-          'SC Fribourg', 'SC Paderborn 07', 'SV Elversberg', 'TSG 1899 Hoffenheim',
-          'VfB Stuttgart', 'Werder Brême'
-        ]
-      },
-      {
-        flag: '🇫🇷', country: 'France', league: 'Ligue 1 (2026–2027)',
-        clubs: [
-          'AJ Auxerre', 'Angers SCO', 'AS Monaco', 'ES Troyes AC',
-          'FC Lorient', 'Le Havre AC', 'Le Mans FC', 'LOSC Lille',
-          'OGC Nice', 'Olympique de Marseille', 'Olympique Lyonnais', 'Paris FC',
-          'Paris Saint-Germain', 'RC Lens', 'RC Strasbourg', 'Stade Brestois 29',
-          'Stade Rennais', 'Toulouse FC'
-        ]
-      },
-      {
-        flag: '🇨🇮', country: 'Côte d\'Ivoire', league: 'Ligue 1 (2026–2027)',
-        clubs: [
-          'ASEC Mimosas', 'AFAD Djékanou / Plateau', 'Bouaké FC', 'CO Korhogo',
-          'ES Agboville', 'FC Mouna', 'FC San-Pédro', 'Inova SCA',
-          'OFC Adiaké', 'SOA', 'SOL FC', 'Stade d\'Abidjan',
-          'Stella Club d\'Adjamé', 'US Tchologo', 'Yamoussoukro FC', 'Zoman FC'
-        ]
-      },
-      {
-        flag: '🇳🇱', country: 'Pays-Bas', league: 'Eredivisie (2026–2027)',
-        clubs: [
-          'PSV Eindhoven', 'Feyenoord Rotterdam', 'Ajax Amsterdam', 'FC Twente',
-          'AZ Alkmaar', 'FC Utrecht', 'SC Heerenveen', 'FC Groningue',
-          'Sparta Rotterdam', 'Fortuna Sittard', 'Go Ahead Eagles', 'NEC Nimègue',
-          'Excelsior Rotterdam', 'SC Telstar', 'PEC Zwolle', 'ADO Den Haag',
-          'SC Cambuur', 'Willem II Tilburg'
-        ]
-      },
-      {
-        flag: '🇧🇪', country: 'Belgique', league: 'Pro League (2026–2027)',
-        clubs: [
-          'Club Bruges', 'Royale Union Saint-Gilloise', 'RSC Anderlecht', 'KRC Genk',
-          'Standard de Liège', 'KAA La Gantoise', 'KV Malines', 'Royal Antwerp FC',
-          'Sporting Charleroi', 'KVC Westerlo', 'OH Louvain', 'SV Zulte Waregem',
-          'Cercle Bruges', 'RAAL La Louvière', 'SK Beveren', 'KV Courtrai',
-          'Lommel SK', 'K Saint-Trond VV'
-        ]
-      },
-      {
-        flag: '🇹🇷', country: 'Turquie', league: 'Süper Lig (2026–2027)',
-        clubs: [
-          'Galatasaray SK', 'Fenerbahçe SK', 'Beşiktaş JK', 'Trabzonspor',
-          'Istanbul Başakşehir FK', 'Samsunspor', 'Konyaspor', 'Alanyaspor',
-          'Kasımpaşa SK', 'Çaykur Rizespor', 'Gaziantep FK', 'Göztepe SK',
-          'Eyüpspor', 'Kocaelispor', 'Gençlerbirliği SK', 'Amed SK',
-          'Çorum FK', 'Erzurumspor FK'
-        ]
-      },
-      {
-        flag: '🇧🇷', country: 'Brésil', league: 'Série A (2026)',
-        clubs: [
-          'Flamengo', 'Palmeiras', 'Cruzeiro', 'Fluminense',
-          'Athletico Paranaense', 'Bahia', 'Atlético Mineiro', 'Santos',
-          'Red Bull Bragantino', 'Vasco da Gama', 'São Paulo', 'Botafogo',
-          'Coritiba', 'Vitória', 'Mirassol', 'Corinthians',
-          'Internacional', 'Grêmio', 'Clube do Remo', 'Chapecoense'
-        ]
-      },
-      {
-        flag: '🇵🇹', country: 'Portugal', league: 'Liga Portugal',
-        clubs: [
-          'Sporting CP', 'SL Benfica', 'FC Porto', 'SC Braga',
-          'Vitória SC', 'FC Famalicão', 'Rio Ave FC', 'Casa Pia AC',
-          'CD Santa Clara', 'Gil Vicente FC', 'Estoril Praia', 'Moreirense FC',
-          'CF Estrela', 'FC Arouca', 'CD Nacional', 'Boavista FC'
-        ]
-      },
-      {
-        flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', country: 'Écosse', league: 'Premiership',
-        clubs: [
-          'Celtic FC', 'Rangers FC', 'Heart of Midlothian', 'Aberdeen FC',
-          'Hibernian FC', 'Dundee United', 'St Mirren FC', 'Kilmarnock FC',
-          'Motherwell FC', 'Dundee FC', 'Ross County FC', 'St Johnstone FC'
-        ]
-      },
-      {
-        flag: '🇨🇭', country: 'Suisse', league: 'Super League',
-        clubs: [
-          'BSC Young Boys', 'FC Bâle', 'Servette FC', 'FC Zurich',
-          'FC Lugano', 'FC Saint-Gall', 'FC Lucerne', 'FC Sion',
-          'Grasshopper Zurich', 'Yverdon Sport FC', 'FC Winterthur', 'FC Lausanne-Sport'
-        ]
-      },
-      {
-        flag: '🇩🇰', country: 'Danemark', league: 'Superliga',
-        clubs: [
-          'FC Copenhague', 'FC Midtjylland', 'Brøndby IF', 'AGF Aarhus',
-          'FC Nordsjælland', 'Randers FC', 'Silkeborg IF', 'Viborg FF',
-          'AaB Aalborg', 'SønderjyskE', 'Lyngby BK', 'Vejle BK'
-        ]
-      },
-      {
-        flag: '🇳🇴', country: 'Norvège', league: 'Eliteserien',
-        clubs: [
-          'FK Bodø/Glimt', 'Molde FK', 'Rosenborg BK', 'SK Brann',
-          'Viking FK', 'Fredrikstad FK', 'Sarpsborg 08', 'Lillestrøm SK',
-          'Tromsø IL', 'Strømsgodset IF', 'KFUM Oslo', 'Sandefjord Fotball'
-        ]
-      },
-      {
-        flag: '🇸🇪', country: 'Suède', league: 'Allsvenskan',
-        clubs: [
-          'Malmö FF', 'AIK Solna', 'IF Elfsborg', 'Djurgårdens IF',
-          'BK Häcken', 'IFK Göteborg', 'Hammarby IF', 'IFK Norrköping',
-          'IK Sirius', 'Mjällby AIF', 'GAIS', 'Halmstads BK'
-        ]
-      },
-      {
-        flag: '🇦🇹', country: 'Autriche', league: 'Bundesliga',
-        clubs: [
-          'RB Salzbourg', 'SK Sturm Graz', 'SK Rapid Vienne', 'FK Austria Vienne',
-          'LASK', 'TSV Hartberg', 'Wolfsberger AC', 'SCR Altach',
-          'WSG Tirol', 'SV Ried', 'Grazer AK', 'FC Blau-Weiß Linz'
-        ]
-      },
-      {
-        flag: '🇬🇷', country: 'Grèce', league: 'Super League',
-        clubs: [
-          'Olympiakos', 'PAOK Salonique', 'Panathinaïkos', 'AEK Athènes',
-          'Aris Salonique', 'Asteras Tripolis', 'Atromitos FC', 'OFI Crète',
-          'Volos NFC', 'Panetolikos', 'PAS Lamia', 'Levadiakos FC'
-        ]
-      },
-      {
-        flag: '🇵🇱', country: 'Pologne', league: 'Ekstraklasa',
-        clubs: [
-          'Legia Varsovie', 'Lech Poznań', 'Raków Częstochowa', 'Jagiellonia Białystok',
-          'Pogoń Szczecin', 'Widzew Łódź', 'Górnik Zabrze', 'Cracovia',
-          'Zagłębie Lubin', 'Śląsk Wrocław', 'Radomiak Radom', 'Korona Kielce'
-        ]
-      },
-      {
-        flag: '🇭🇷', country: 'Croatie', league: 'HNL',
-        clubs: [
-          'GNK Dinamo Zagreb', 'HNK Hajduk Split', 'HNK Rijeka', 'NK Osijek',
-          'NK Lokomotiva', 'NK Istra 1961', 'NK Slaven Belupo', 'HNK Gorica',
-          'NK Varaždin', 'HNK Šibenik'
-        ]
-      },
-      {
-        flag: '🇷🇸', country: 'Serbie', league: 'SuperLiga',
-        clubs: [
-          'Étoile Rouge de Belgrade', 'FK Partizan', 'FK TSC', 'FK Vojvodina',
-          'FK Čukarički', 'FK Radnički 1923', 'FK Novi Pazar', 'FK Mladost Lučani',
-          'FK Napredak', 'FK Spartak Subotica', 'FK Železničar', 'FK IMT'
-        ]
-      },
-      {
-        flag: '🇺🇦', country: 'Ukraine', league: 'Premier League',
-        clubs: [
-          'FK Chakhtar Donetsk', 'FK Dynamo Kiev', 'FK Kryvbas', 'FK Polissya',
-          'FK Rukh Lviv', 'FK Vorskla Poltava', 'FK Zorya Louhansk', 'FK Karpaty Lviv',
-          'FK Kolos Kovalivka', 'FK Oleksandriya', 'FK Veres Rivne', 'FK LNZ Cherkasy'
-        ]
-      },
-      {
-        flag: '🇷🇴', country: 'Roumanie', league: 'Liga I',
-        clubs: [
-          'FCSB', 'CFR Cluj', 'Universitatea Craiova', 'FC Rapid 1923',
-          'Farul Constanța', 'Sepsi OSK', 'Universitatea Cluj', 'FC Hermannstadt',
-          'FC Petrolul Ploiești', 'FC UTA Arad', 'SC Oțelul Galați', 'FC Dinamo 1948'
-        ]
-      },
-      {
-        flag: '🇨🇿', country: 'République tchèque', league: 'Chance Liga',
-        clubs: [
-          'AC Sparta Prague', 'SK Slavia Prague', 'FC Viktoria Plzeň', 'FC Baník Ostrava',
-          'FK Mladá Boleslav', 'FC Slovan Liberec', 'SK Sigma Olomouc', '1. FC Slovácko',
-          'FK Jablonec', 'FK Teplice', 'FC Hradec Králové', 'FK Pardubice'
-        ]
-      },
-      {
-        flag: '🇧🇬', country: 'Bulgarie', league: 'First League',
-        clubs: [
-          'PFC Ludogorets', 'PFC CSKA Sofia', 'PFC Levski Sofia', 'PFC Cherno More',
-          'PFC Botev Plovdiv', 'PFC Lokomotiv Plovdiv', 'FC Arda Kardzhali', 'PFC Slavia Sofia',
-          'PFC Beroe', 'FC CSKA 1948', 'FC Hebar', 'FC Spartak Varna'
-        ]
-      },
-      {
-        flag: '🇲🇦', country: 'Maroc', league: 'Botola Pro',
-        clubs: [
-          'Wydad AC', 'Raja CA', 'AS FAR Rabat', 'RS Berkane',
-          'FUS Rabat', 'MAS Fès', 'Olympic Safi', 'Difaa El Jadida',
-          'HUS Agadir', 'IR Tanger', 'Renaissance Zemamra', 'Moghreb Tétouan'
-        ]
-      },
-      {
-        flag: '🇪🇬', country: 'Égypte', league: 'Premier League',
-        clubs: [
-          'Al Ahly SC', 'Zamalek SC', 'Pyramids FC', 'Al Masry',
-          'Modern Sport', 'Smouha SC', 'Al Ittihad Alexandria', 'ENPPI',
-          'Ceramica Cleopatra', 'ZED FC', 'Ismaily SC', 'Petrojet'
-        ]
-      },
-      {
-        flag: '🇹🇳', country: 'Tunisie', league: 'Ligue 1 PRO',
-        clubs: [
-          'Espérance de Tunis', 'Étoile du Sahel', 'Club Africain', 'CS Sfaxien',
-          'US Monastir', 'Stade Tunisien', 'CA Bizertin', 'JS Omrane',
-          'ES Zarzis', 'Olympique Béja', 'AS Gabès', 'US Ben Guerdane'
-        ]
-      },
-      {
-        flag: '🇩🇿', country: 'Algérie', league: 'Ligue 1',
-        clubs: [
-          'MC Alger', 'CR Belouizdad', 'USM Alger', 'JS Kabylie',
-          'CS Constantine', 'ES Sétif', 'Paradou AC', 'ASO Chlef',
-          'MC Oran', 'JS Saoura', 'USM Khenchela', 'Olympique Akbou'
-        ]
-      },
-      {
-        flag: '🇿🇦', country: 'Afrique du Sud', league: 'Betway Premiership',
-        clubs: [
-          'Mamelodi Sundowns', 'Orlando Pirates', 'Kaizer Chiefs', 'SuperSport United',
-          'Cape Town City', 'Stellenbosch FC', 'Sekhukhune United', 'AmaZulu FC',
-          'TS Galaxy', 'Chippa United', 'Polokwane City', 'Golden Arrows'
-        ]
-      },
-      {
-        flag: '🇸🇦', country: 'Arabie Saoudite', league: 'Saudi Pro League',
-        clubs: [
-          'Al-Hilal', 'Al-Nassr', 'Al-Ittihad', 'Al-Ahli Saudi',
-          'Al-Qadsiah', 'Al-Taawoun', 'Al-Ettifaq', 'Al-Fateh',
-          'Al-Shabab', 'Al-Raed', 'Al-Wehda', 'Al-Khaleej'
-        ]
-      }
-    ];
+<script>
+// [drapeau, pays FR, pays EN, force du championnat, clubs (mode simulation hors-ligne)]
+const LG=[
+['🏴󠁧󠁢󠁥󠁮󠁧󠁿','Angleterre','England',1,'Arsenal|Manchester City|Liverpool|Chelsea|Manchester United|Tottenham|Newcastle United|Aston Villa|Brighton|Crystal Palace|Everton|Fulham'],
+['🇪🇸','Espagne','Spain',.97,'Real Madrid|Barcelona|Atletico Madrid|Athletic Club|Real Sociedad|Villarreal|Real Betis|Sevilla|Valencia|Celta Vigo|Osasuna|Getafe'],
+['🇮🇹','Italie','Italy',.93,'Inter Milan|AC Milan|Juventus|Napoli|Atalanta|Roma|Lazio|Fiorentina|Bologna|Torino|Genoa|Como'],
+['🇩🇪','Allemagne','Germany',.94,'Bayern Munich|Borussia Dortmund|RB Leipzig|Bayer Leverkusen|Eintracht Frankfurt|VfB Stuttgart|Werder Bremen|Freiburg|Hoffenheim|Mainz|Union Berlin|Augsburg'],
+['🇫🇷','France','France',.9,'Paris Saint-Germain|Marseille|Monaco|Lyon|Lille|Lens|Nice|Rennes|Strasbourg|Brest|Toulouse|Auxerre'],
+['🇨🇮','Côte d\'Ivoire','Ivory Coast',.5,'ASEC Mimosas|SOA|Stade d\'Abidjan|San-Pedro|Bouake FC|Korhogo|Africa Sports|Zoman'],
+['🇳🇱','Pays-Bas','Netherlands',.82,'PSV Eindhoven|Feyenoord|Ajax|Twente|AZ Alkmaar|Utrecht|Heerenveen|Groningen|Sparta Rotterdam|NEC Nijmegen'],
+['🇧🇪','Belgique','Belgium',.75,'Club Brugge|Union Saint-Gilloise|Anderlecht|Genk|Standard Liege|Gent|Mechelen|Antwerp|Charleroi|Westerlo'],
+['🇹🇷','Turquie','Turkey',.74,'Galatasaray|Fenerbahce|Besiktas|Trabzonspor|Basaksehir|Samsunspor|Konyaspor|Alanyaspor|Kasimpasa|Rizespor'],
+['🇧🇷','Brésil','Brazil',.8,'Flamengo|Palmeiras|Cruzeiro|Fluminense|Atletico Mineiro|Santos|Sao Paulo|Botafogo|Corinthians|Internacional|Gremio|Bahia'],
+['🇵🇹','Portugal','Portugal',.8,'Sporting CP|Benfica|FC Porto|Braga|Vitoria Guimaraes|Famalicao|Rio Ave|Casa Pia|Gil Vicente|Estoril'],
+['🏴󠁧󠁢󠁳󠁣󠁴󠁿','Écosse','Scotland',.65,'Celtic|Rangers|Hearts|Aberdeen|Hibernian|Dundee United|St Mirren|Kilmarnock|Motherwell|Dundee'],
+['🇨🇭','Suisse','Switzerland',.66,'Young Boys|Basel|Servette|Zurich|Lugano|St. Gallen|Lucerne|Sion|Grasshopper|Lausanne'],
+['🇩🇰','Danemark','Denmark',.66,'FC Copenhagen|Midtjylland|Brondby|AGF|Nordsjaelland|Randers|Silkeborg|Viborg|Aalborg|Lyngby'],
+['🇳🇴','Norvège','Norway',.64,'Bodo/Glimt|Molde|Rosenborg|Brann|Viking|Fredrikstad|Sarpsborg|Lillestrom|Tromso|Valerenga'],
+['🇸🇪','Suède','Sweden',.62,'Malmo FF|AIK|Elfsborg|Djurgarden|Hacken|IFK Goteborg|Hammarby|Norrkoping|Sirius|Mjallby'],
+['🇦🇹','Autriche','Austria',.66,'Red Bull Salzburg|Sturm Graz|Rapid Wien|Austria Wien|LASK|Hartberg|Wolfsberger|Altach|WSG Tirol|Ried'],
+['🇬🇷','Grèce','Greece',.64,'Olympiacos|PAOK|Panathinaikos|AEK Athens|Aris|Asteras Tripolis|Atromitos|OFI Crete|Volos|Panetolikos'],
+['🇵🇱','Pologne','Poland',.62,'Legia Warsaw|Lech Poznan|Rakow|Jagiellonia|Pogon Szczecin|Widzew Lodz|Gornik Zabrze|Cracovia|Zaglebie Lubin|Slask Wroclaw'],
+['🇭🇷','Croatie','Croatia',.6,'Dinamo Zagreb|Hajduk Split|Rijeka|Osijek|Lokomotiva|Istra 1961|Slaven Belupo|Gorica'],
+['🇷🇸','Serbie','Serbia',.6,'Red Star Belgrade|Partizan|TSC|Vojvodina|Cukaricki|Radnicki 1923|Novi Pazar|Napredak'],
+['🇺🇦','Ukraine','Ukraine',.6,'Shakhtar Donetsk|Dynamo Kyiv|Kryvbas|Polissya|Rukh Lviv|Vorskla|Zorya|Karpaty Lviv'],
+['🇷🇴','Roumanie','Romania',.6,'FCSB|CFR Cluj|Universitatea Craiova|Rapid Bucuresti|Farul Constanta|Sepsi|U Cluj|Hermannstadt|Petrolul|UTA Arad'],
+['🇨🇿','Tchéquie','Czech Republic',.64,'Sparta Prague|Slavia Prague|Viktoria Plzen|Banik Ostrava|Mlada Boleslav|Slovan Liberec|Sigma Olomouc|Slovacko|Jablonec|Teplice'],
+['🇧🇬','Bulgarie','Bulgaria',.55,'Ludogorets|CSKA Sofia|Levski Sofia|Cherno More|Botev Plovdiv|Lokomotiv Plovdiv|Arda|Slavia Sofia'],
+['🇲🇦','Maroc','Morocco',.58,'Wydad|Raja Casablanca|AS FAR|RS Berkane|FUS Rabat|MAS Fes|Safi|Difaa El Jadida|Agadir|Tanger'],
+['🇪🇬','Égypte','Egypt',.58,'Al Ahly|Zamalek|Pyramids|Al Masry|Modern Sport|Smouha|Ittihad Alexandria|ENPPI|Ceramica Cleopatra|Ismaily'],
+['🇹🇳','Tunisie','Tunisia',.52,'Esperance Tunis|Etoile du Sahel|Club Africain|CS Sfaxien|US Monastir|Stade Tunisien|CA Bizertin|Zarzis'],
+['🇩🇿','Algérie','Algeria',.52,'MC Alger|CR Belouizdad|USM Alger|JS Kabylie|CS Constantine|ES Setif|Paradou|MC Oran'],
+['🇿🇦','Afrique du Sud','South Africa',.55,'Mamelodi Sundowns|Orlando Pirates|Kaizer Chiefs|SuperSport United|Cape Town City|Stellenbosch|Sekhukhune|AmaZulu'],
+['🇸🇦','Arabie Saoudite','Saudi Arabia',.7,'Al Hilal|Al Nassr|Al Ittihad|Al Ahli|Al Qadsiah|Al Taawoun|Al Ettifaq|Al Fateh|Al Shabab|Al Khaleej']
+];
+const CARDS={Espagne:5.6,Italie:5,Turquie:5.2,Argentine:5.5,Brésil:5.3,'Arabie Saoudite':4.6,Angleterre:3.4,Allemagne:3.5,'Pays-Bas':3.6};
+const TA='real madrid|barcelona|manchester city|arsenal|liverpool|bayern|paris saint|inter milan|internazionale|leverkusen'.split('|');
+const TB='atletico|juventus|ac milan|napoli|chelsea|tottenham|manchester united|newcastle|dortmund|leipzig|benfica|sporting cp|porto|psv|ajax|feyenoord|marseille|monaco|lyon|atalanta|roma|lazio|aston villa|athletic|villarreal|real sociedad|galatasaray|fenerbahce|flamengo|palmeiras|al hilal|al nassr|celtic|club brugge|al ahly|sundowns|wydad|esperance'.split('|');
+const $=id=>document.getElementById(id);
+const nrm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const API='https://www.thesportsdb.com/api/v1/json/3/eventsday.php?s=Soccer&d=';
+const RELAY='https://lavero.annickmachou.workers.dev'; // ← colle ici l'adresse de ton Worker Cloudflare (ex: https://lavero.monnom.workers.dev)
+const S={lim:40,events:[],country:'ALL',q:'',sim:false};
+const ls={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,3200)}
+function lgOf(c){c=nrm(c);return LG.find(l=>nrm(l[2])===c||nrm(l[1])===c)}
 
-    const ALL_CLUBS = LEAGUES_META.flatMap(l => l.clubs);
-    const MAX_LAUNCHES_PER_DUEL = 2;
+// ---------- DONNÉES DU JOUR ----------
+async function getDay(d){const r=await fetch(API+d);if(!r.ok)throw 0;const j=await r.json();return j.events||[]}
+function simFixtures(){
+  let seed=+iso(new Date()).replace(/-/g,'');const rnd=()=>(seed=(seed*1664525+1013904223)%4294967296)/4294967296;
+  const out=[];
+  LG.forEach(l=>{const c=l[4].split('|').sort(()=>rnd()-.5);
+    for(let i=0;i+1<c.length&&i<8;i+=2)out.push({id:l[2]+i,home:c[i],away:c[i+1],league:l[1]+' (simulation)',country:l[2],time:String(14+Math.floor(rnd()*7))+':'+(rnd()<.5?'00':'30')})});
+  return out;
+}
+function norm(e){
+  let t='';if(e.strTimestamp){const d=new Date(e.strTimestamp.includes('Z')||e.strTimestamp.includes('+')?e.strTimestamp:e.strTimestamp+'Z');if(!isNaN(d))t=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
+  return{id:e.idEvent,home:e.strHomeTeam,away:e.strAwayTeam,league:e.strLeague||'',country:e.strCountry||e.strLeague||'Autres',time:t||(e.strTime||'').slice(0,5)};
+}
+async function updateForm(){ // apprentissage : résultats des 6 derniers jours
+  const F=ls.get('lp_form',{}),seen=new Set(ls.get('lp_seen',[]));
+  for(let i=1;i<=6;i++){const d=new Date();d.setDate(d.getDate()-i);
+    try{const ev=await getDay(iso(d));
+      ev.forEach(e=>{if(e.intHomeScore==null||e.intHomeScore===''||seen.has(e.idEvent))return;seen.add(e.idEvent);
+        const h=+e.intHomeScore,a=+e.intAwayScore;
+        [[e.strHomeTeam,h,a],[e.strAwayTeam,a,h]].forEach(([n,gf,ga])=>{const k=nrm(n);(F[k]=F[k]||[]).push([gf,ga]);if(F[k].length>8)F[k].shift()})});
+    }catch(e){}}
+  ls.set('lp_form',F);ls.set('lp_seen',[...seen].slice(-3000));
+}
+async function load(force){
+  const today=iso(new Date()),c=ls.get('lp_cache',null);
+  if(!force&&c&&c.day===today&&c.events.length){S.events=c.events;S.sim=c.sim;return render()}
+  $('status').textContent='⏳ Mise à jour des matchs du jour...';
+  let ev=[],sim=false,real=false;
+  if(RELAY){try{const r=await fetch(RELAY+'/fixtures?date='+today+'&timezone='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)),j=await r.json();
+    ev=(j.response||[]).map(f=>({id:f.fixture.id,home:f.teams.home.name,away:f.teams.away.name,homeId:f.teams.home.id,awayId:f.teams.away.id,league:f.league.name,leagueId:f.league.id,status:f.fixture.status.short,hs:f.goals.home,as:f.goals.away,season:f.league.season,country:f.league.country,time:new Date(f.fixture.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}));real=ev.length>0}catch(e){}}
+  if(!ev.length)try{ev=(await getDay(today)).map(norm).filter(e=>e.home&&e.away)}catch(e){}
+  if(!ev.length){ev=simFixtures();sim=true}
+  const fin=e=>['FT','AET','PEN','PST','CANC','ABD','AWD','WO'].includes(e.status);ev.sort((a,b)=>fin(a)-fin(b)||(a.time||'').localeCompare(b.time||''));
+  S.events=ev;S.sim=sim;ls.set('lp_cache',{day:today,events:ev,sim});render();
+  if(!sim&&!real)updateForm().then(()=>toast('✅ Forme des équipes mise à jour'));
+}
 
-    const state = {
-      club1: 'Real Madrid',
-      club2: 'Paris Saint-Germain',
-      selectedLeagueIndex: 0,
-      pred1: null,
-      pred2: null,
-      launchesByDuel: {},
-      points: 0,
-      streak: 0,
-      totalPredictions: 0,
-      wonPredictions: 0,
-      soundEnabled: true,
-      history: []
-    };
+// ---------- MOTEUR DE PRÉDICTION ----------
+function rating(team,country,st){
+  const n=nrm(team),l=lgOf(country),coef=l?l[3]:.6;
+  let R=1400+coef*150+(TA.some(k=>n.includes(k))?170:TB.some(k=>n.includes(k))?95:0);
+  const f=(ls.get('lp_form',{})[n])||[];
+  let gf=1.35,ga=1.35;
+  if(st){gf=st.gf;ga=st.ga;R+=(gf-ga)*35;return{R,gf,ga,n:st.n,pts:0}}
+  if(f.length){const w=Math.min(f.length,6)/6; // poids selon nb de matchs connus
+    gf=1.35+(f.reduce((s,x)=>s+x[0],0)/f.length-1.35)*w;ga=1.35+(f.reduce((s,x)=>s+x[1],0)/f.length-1.35)*w;
+    R+=(gf-ga)*35*w}
+  return{R,gf,ga,n:f.length,pts:f.reduce((s,x)=>s+(x[0]>x[1]?3:x[0]==x[1]?1:0),0)};
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pois=(l,k)=>{let p=Math.exp(-l);for(let i=1;i<=k;i++)p*=l/i;return p};
+function predict(e){
+  const H=rating(e.home,e.country,e.st&&e.st.h),A=rating(e.away,e.country,e.st&&e.st.a),d=(H.R-A.R)/900;
+  const lh=clamp(1.4*(1+d*.9)*(A.ga/1.35)**.35*(H.gf/1.35)**.35*1.1,.35,3.6);
+  const la=clamp(1.15*(1-d*.9)*(H.ga/1.35)**.35*(A.gf/1.35)**.35,.3,3.2);
+  let pH=0,pD=0,pA=0,bt=0,ov=0,best=[0,0,0];
+  for(let i=0;i<=7;i++)for(let j=0;j<=7;j++){const p=pois(lh,i)*pois(la,j);
+    if(i>j)pH+=p;else if(i==j)pD+=p;else pA+=p;
+    if(i&&j)bt+=p;if(i+j>2)ov+=p;if(p>best[2])best=[i,j,p]}
+  const s=pH+pD+pA;pH/=s;pD/=s;pA/=s;
+  const cb=CARDS[(lgOf(e.country)||[])[1]]||4.2,close=1-Math.abs(pH-pA);
+  const diff=lh-la;
+  const sot=[2.1+1.75*lh+.2*(la<1?1:0),2.0+1.75*la].map(x=>Math.round(clamp(x,1,10)));
+  const cor=[3.7+1.45*lh+.5*Math.max(0,-diff),3.4+1.45*la+.5*Math.max(0,diff)].map(x=>Math.round(clamp(x,2,12)));
+  const yc=(e.st?[e.st.h.y*(1+.12*(la-lh)),e.st.a.y*(1+.12*(lh-la))]:[cb/2*(1+.22*(la-lh)+.1*close),cb/2*(1+.22*(lh-la)+.1*close)]).map(x=>Math.round(clamp(x,.5,5)));
+  const red=e.st?Math.round(clamp((e.st.h.rd+e.st.a.rd)*100,2,30)):Math.round(clamp(5+close*6+(cb-4)*2,4,18));
+  const top=Math.max(pH,pD,pA);
+  return{score:best.slice(0,2),pH,pD,pA,bt,ov,sot,cor,yc,red,lh,la,H,A,conf:top>.55?'Élevée':top>.42?'Moyenne':'Faible',pick:pH==top?e.home:pA==top?e.away:'Match nul'};
+}
+const pc=x=>Math.round(x*100)+'%';
+function duelHTML(e){
+  const p=predict(e),frm=(T,n)=>T.n?`${T.n} matchs : ${T.gf.toFixed(1)} buts marqués / ${T.ga.toFixed(1)} encaissés`:'niveau estimé (peu de données récentes)';
+  const row=(ic,l,a,b)=>`<div class="grid grid-cols-3 items-center text-center py-1.5 border-t border-white/5"><b class="font-display text-lg text-white">${a}</b><span class="text-[11px] text-slate-400">${ic} ${l}</span><b class="font-display text-lg text-white">${b}</b></div>`;
+  return`<div class="mt-3 bg-slate-950/90 border border-cyan-400/25 rounded-2xl p-3.5 space-y-2.5">
+  <div class="text-center"><div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Score prédit</div>
+  <div class="font-display text-4xl font-extrabold text-cyan-300">${p.score[0]} - ${p.score[1]}</div>
+  <div class="text-xs text-amber-300 font-semibold">★ Favori : ${p.pick} • Confiance ${p.conf}</div></div>
+  <div class="flex h-2 rounded-full overflow-hidden"><div style="width:${pc(p.pH)};background:#38bdf8"></div><div style="width:${pc(p.pD)};background:#64748b"></div><div style="width:${pc(p.pA)};background:#a78bfa"></div></div>
+  <div class="grid grid-cols-3 text-center text-[11px] font-bold"><span class="text-sky-300">1 • ${pc(p.pH)}</span><span class="text-slate-300">N • ${pc(p.pD)}</span><span class="text-violet-300">2 • ${pc(p.pA)}</span></div>
+  <div>${row('🎯','Tirs cadrés',p.sot[0],p.sot[1])}${row('🚩','Corners',p.cor[0],p.cor[1])}${row('🟨','Cartons jaunes',p.yc[0],p.yc[1])}</div>
+  <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+   <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">+2.5 buts</div><b class="text-white">${pc(p.ov)}</b></div>
+   <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">Les 2 marquent</div><b class="text-white">${pc(p.bt)}</b></div>
+   <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">🟥 Rouge</div><b class="text-rose-300">${p.red}%</b></div></div>
+  <div class="text-[10px] text-slate-500 leading-snug">📈 ${e.home} : ${frm(p.H)}<br>📈 ${e.away} : ${frm(p.A)}<br>Prédiction statistique (modèle de Poisson), à titre indicatif.</div></div>`;
+}
 
-    let audioCtx = null;
-    function getAudioCtx() {
-      if (!state.soundEnabled) return null;
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return null;
-      if (!audioCtx) audioCtx = new Ctx();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      return audioCtx;
-    }
+async function stat(id,lg,se){
+  const k='lp_st_'+id+'_'+lg,c=ls.get(k,null),day=iso(new Date());if(c&&c.day===day)return c.v;
+  const s=(await(await fetch(`${RELAY}/teams/statistics?league=${lg}&season=${se}&team=${id}`)).json()).response;
+  const n=s.fixtures.played.total;if(!n)return null;
+  const sum=o=>Object.values(o||{}).reduce((a,x)=>a+(x.total||0),0);
+  const v={n,gf:+s.goals.for.average.total,ga:+s.goals.against.average.total,y:sum(s.cards.yellow)/n,rd:sum(s.cards.red)/n};
+  ls.set(k,{day,v});return v}
+async function loadStats(e){if(!RELAY||!e.homeId||e.st)return;
+  try{const[h,a]=await Promise.all([stat(e.homeId,e.leagueId,e.season),stat(e.awayId,e.leagueId,e.season)]);if(h&&a&&h.gf==h.gf&&a.gf==a.gf)e.st={h,a}}catch(x){}}
 
-    function playTone(freq, duration = 0.14, type = 'sine', delay = 0, gainVal = 0.14) {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(gainVal, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + duration);
-    }
+// ---------- AFFICHAGE ----------
+function render(){
+  const q=nrm(S.q),evs=S.events.filter(e=>!q||nrm(e.home+' '+e.away+' '+e.league+' '+e.country+' '+((lgOf(e.country)||[])[1]||'')).includes(q));
+  const by={};evs.forEach(e=>{const l=lgOf(e.country),k=l?l[1]:e.country;(by[k]=by[k]||{flag:l?l[0]:'🌍',n:0}).n++});
+  const ks=Object.keys(by).sort((a,b)=>by[b].n-by[a].n);
+  if(S.country!=='ALL'&&!by[S.country])S.country='ALL';
+  $('countries').innerHTML=`<button data-c="ALL" class="cbtn ${S.country==='ALL'?'on':''} shrink-0 px-3 py-2 rounded-xl border border-white/10 bg-slate-900 text-xs font-bold">🌍 Tous (${evs.length})</button>`+
+    ks.map(k=>`<button data-c="${k}" class="cbtn ${S.country===k?'on':''} shrink-0 px-3 py-2 rounded-xl border border-white/10 bg-slate-900 text-xs font-bold">${by[k].flag} ${k} (${by[k].n})</button>`).join('');
+  const shown=evs.filter(e=>{if(S.country==='ALL')return true;const l=lgOf(e.country);return(l?l[1]:e.country)===S.country});
+  const today=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  $('status').innerHTML=`📅 ${today} • <b class="text-slate-200">${shown.length}</b> match${shown.length>1?'s':''}`+(S.sim?' • <span class="text-amber-300">mode simulation (hors-ligne)</span>':'');
+  $('list').innerHTML=shown.length?shown.slice(0,S.lim).map(e=>{const i=S.events.indexOf(e);return`<div class="bg-slate-900/85 border border-white/10 rounded-2xl p-3.5" id="m${i}">
+   <div class="flex justify-between text-[11px] text-slate-400 font-semibold"><span class="truncate">${(lgOf(e.country)||['🌍'])[0]} ${e.league}</span><span class="text-cyan-300">${['FT','AET','PEN'].includes(e.status)?`${e.hs}-${e.as} • Terminé`:e.time||''}</span></div>
+   <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 mt-2"><b class="text-sm text-right">${e.home}</b><span class="font-display italic text-cyan-300 text-xs">VS</span><b class="text-sm">${e.away}</b></div>
+   <button data-d="${i}" class="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 text-slate-950 font-display font-extrabold text-sm active:scale-95">⚔️ Duel</button>
+   <div class="duel"></div></div>`}).join(''):'<div class="text-center py-10 text-slate-500 text-sm border border-dashed border-white/10 rounded-2xl">Aucun match trouvé.</div>';
+  if(shown.length>S.lim)$('list').insertAdjacentHTML('beforeend',`<button data-more class="w-full py-3 rounded-2xl border border-cyan-400/40 text-cyan-300 text-sm font-bold">Afficher plus (${shown.length-S.lim})</button>`);
+}
+document.addEventListener('click',ev=>{
+  const c=ev.target.closest('[data-c]');if(c){S.country=c.dataset.c;S.lim=40;return render()}
+  if(ev.target.closest('[data-more]')){S.lim+=40;return render()}
+  const b=ev.target.closest('[data-d]');if(!b)return;
+  const box=b.parentElement.querySelector('.duel');
+  if(box.innerHTML){box.innerHTML='';b.textContent='⚔️ Duel';return}
+  b.textContent='⏳ Analyse des équipes...';b.disabled=true;
+  (async()=>{const e=S.events[+b.dataset.d];await loadStats(e);await new Promise(r=>setTimeout(r,600));box.innerHTML=duelHTML(e);b.textContent='✖ Fermer le duel';b.disabled=false})();
+});
+$('q').oninput=e=>{S.q=e.target.value;S.lim=40;render()};
+$('refBtn').onclick=()=>{toast('Actualisation...');load(true)};
 
-    function playDuelStartSound() {
-      playTone(520, 0.12, 'triangle', 0, 0.16);
-      playTone(780, 0.18, 'triangle', 0.1, 0.16);
-    }
+// ---------- INSTALLATION (PWA) ----------
+let dp=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(standalone)$('installBtn').style.display='none';
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+addEventListener('appinstalled',()=>{$('installBtn').style.display='none';toast('✅ Application installée !')});
+$('installBtn').onclick=async()=>{
+  if(dp){dp.prompt();await dp.userChoice;dp=null}
+  else toast(/iphone|ipad/i.test(navigator.userAgent)?'iPhone : Partager ⬆️ puis « Sur l\'écran d\'accueil »':'Menu ⋮ du navigateur → « Installer l\'application »');
+};
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
-    function playDuelTickSound() {
-      playTone(660, 0.08, 'sine', 0, 0.1);
-    }
+// ---------- ACTUALISATION QUOTIDIENNE ----------
+addEventListener('DOMContentLoaded',()=>load(false));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(ls.get('lp_cache',{}).day!==iso(new Date())))load(false)});
+setInterval(()=>{if(ls.get('lp_cache',{}).day!==iso(new Date()))load(false)},600000);
 
-    function playDuelEndSound(won) {
-      if (won) {
-        playTone(587.33, 0.14, 'triangle', 0, 0.16);
-        playTone(783.99, 0.14, 'triangle', 0.12, 0.16);
-        playTone(1046.5, 0.28, 'triangle', 0.24, 0.18);
-      } else {
-        playTone(440, 0.16, 'sawtooth', 0, 0.11);
-        playTone(349.23, 0.25, 'sawtooth', 0.14, 0.11);
-      }
-    }
-
-    function getClubCode(name) {
-      const special = {
-        'Real Madrid': 'RMA',
-        'Paris Saint-Germain': 'PSG',
-        'FC Barcelone': 'FCB',
-        'Manchester City': 'MCI',
-        'Manchester United': 'MUN',
-        'Olympique de Marseille': 'OM',
-        'Olympique Lyonnais': 'OL',
-        'AS Monaco': 'ASM',
-        'ASEC Mimosas': 'ASEC',
-        'Stade d\'Abidjan': 'STADE'
-      };
-      if (special[name]) return special[name];
-      return name.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase();
-    }
-
-    function getDuelKey(c1, c2) {
-      return `${c1}___${c2}`;
-    }
-
-    function getCurrentDuelLaunchCount() {
-      return state.launchesByDuel[getDuelKey(state.club1, state.club2)] || 0;
-    }
-
-    function getClubRating(clubName) {
-      let sum = 0;
-      for (let i = 0; i < clubName.length; i++) sum += clubName.charCodeAt(i);
-      return 78 + (sum % 16);
-    }
-
-    function updateHud() {
-      document.getElementById('hudPoints').textContent = String(state.points);
-      document.getElementById('hudStreak').innerHTML = `<span>${state.streak}</span><span>🔥</span>`;
-      const successEl = document.getElementById('hudSuccess');
-      if (state.totalPredictions === 0) {
-        successEl.textContent = '—';
-      } else {
-        const pct = Math.round((state.wonPredictions / state.totalPredictions) * 100);
-        successEl.textContent = `${pct}%`;
-      }
-      document.getElementById('soundToggleBtn').textContent = state.soundEnabled ? '🔊' : '🔇';
-    }
-
-    function updateLaunchUI() {
-      const used = getCurrentDuelLaunchCount();
-      const remaining = Math.max(0, MAX_LAUNCHES_PER_DUEL - used);
-      const nextNum = Math.min(used + 1, MAX_LAUNCHES_PER_DUEL);
-      const badge = document.getElementById('launchCounterBadge');
-      const btn = document.getElementById('launchDuelBtn');
-
-      badge.textContent = `Lancements sur ce duel : ${used} / ${MAX_LAUNCHES_PER_DUEL} utilisés • ${remaining} restant${remaining > 1 ? 's' : ''}`;
-      if (remaining === 0) {
-        btn.textContent = '🔒 LIMITE ATTEINTE (2/2)';
-        btn.disabled = true;
-      } else {
-        btn.textContent = `⚡ LANCER LE DUEL ${nextNum}/${MAX_LAUNCHES_PER_DUEL} (3S)`;
-        btn.disabled = false;
-      }
-    }
-
-    function syncPronoButtons() {
-      const code1 = getClubCode(state.club1);
-      const code2 = getClubCode(state.club2);
-      document.getElementById('p1HomeCode').textContent = code1;
-      document.getElementById('p1AwayCode').textContent = code2;
-
-      document.querySelectorAll('.p1-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-p1') === state.pred1);
-      });
-      document.querySelectorAll('.p2-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-p2') === state.pred2);
-      });
-    }
-
-    function syncMatchStage() {
-      const code1 = getClubCode(state.club1);
-      const code2 = getClubCode(state.club2);
-      document.getElementById('vsBadge1').textContent = code1;
-      document.getElementById('vsBadge2').textContent = code2;
-      document.getElementById('vsLabel1').textContent = `🏠 ${code1} • DOMICILE`;
-      document.getElementById('vsLabel2').textContent = `✈️ ${code2} • EXTÉRIEUR`;
-      document.getElementById('vsMatchTitle').textContent = `${state.club1} vs ${state.club2}`;
-      syncPronoButtons();
-      updateLaunchUI();
-    }
-
-    function renderSelects() {
-      const s1 = document.getElementById('club1Select');
-      const s2 = document.getElementById('club2Select');
-      const options = ALL_CLUBS.map(c => `<option value="${c}">${c}</option>`).join('');
-      s1.innerHTML = options;
-      s2.innerHTML = options;
-      s1.value = state.club1;
-      s2.value = state.club2;
-
-      s1.onchange = () => {
-        state.club1 = s1.value;
-        state.pred1 = null;
-        syncMatchStage();
-      };
-      s2.onchange = () => {
-        state.club2 = s2.value;
-        state.pred1 = null;
-        syncMatchStage();
-      };
-    }
-
-    function renderSelectedLeagueClubs(filterText = '') {
-      const q = filterText.trim().toLowerCase();
-      const lg = LEAGUES_META[state.selectedLeagueIndex] || LEAGUES_META[0];
-      const filtered = lg.clubs.filter(club =>
-        !q || club.toLowerCase().includes(q) || lg.country.toLowerCase().includes(q) || lg.league.toLowerCase().includes(q)
-      );
-      const listToShow = filtered.length > 0 ? filtered : lg.clubs;
-
-      document.getElementById('selectedLeagueTitle').textContent = `${lg.flag} ${lg.country} — ${lg.league}`;
-      document.getElementById('selectedLeagueCount').textContent = `${listToShow.length} / ${lg.clubs.length} clubs`;
-      document.getElementById('selectedLeagueClubs').innerHTML = listToShow.map(club => {
-        const isC1 = state.club1 === club;
-        const isC2 = state.club2 === club;
-        const cls = isC1
-          ? 'border-cyan-400 bg-cyan-500/15 text-cyan-200'
-          : (isC2 ? 'border-purple-400 bg-purple-500/15 text-purple-200' : 'border-white/10 bg-slate-900 text-slate-200 hover:border-white/30');
-        return `<button type="button" data-club="${club}" class="club-pick-btn px-3 py-2 rounded-xl border text-left text-xs font-bold truncate transition ${cls}">${club}</button>`;
-      }).join('');
-
-      document.querySelectorAll('.club-pick-btn').forEach(btn => {
-        btn.onclick = () => {
-          const picked = btn.getAttribute('data-club');
-          if (!picked) return;
-          if (state.club1 !== picked) {
-            state.club1 = picked;
-            document.getElementById('club1Select').value = picked;
-            showToast(`🏠 ${picked} (Domicile)`, '⚽');
-          } else {
-            state.club2 = picked;
-            document.getElementById('club2Select').value = picked;
-            showToast(`✈️ ${picked} (Extérieur)`, '✈️');
-          }
-          state.pred1 = null;
-          syncMatchStage();
-          renderSelectedLeagueClubs(document.getElementById('searchInput').value);
-        };
-      });
-    }
-
-    function renderLeaguesGrid(filterText = '') {
-      const q = filterText.trim().toLowerCase();
-      const grid = document.getElementById('leaguesGrid');
-      document.getElementById('totalClubsCounter').textContent = `${LEAGUES_META.length} championnats • ${ALL_CLUBS.length} clubs`;
-
-      grid.innerHTML = LEAGUES_META.map((item, idx) => {
-        const hasMatch = !q || item.country.toLowerCase().includes(q) || item.league.toLowerCase().includes(q) || item.clubs.some(c => c.toLowerCase().includes(q));
-        const active = idx === state.selectedLeagueIndex;
-        return `
-          <button type="button" data-idx="${idx}" class="league-btn text-left p-3 rounded-2xl border transition space-y-1 ${active ? 'bg-slate-900 border-cyan-400 shadow-lg' : 'bg-slate-950/90 hover:bg-slate-900 border-white/10 hover:border-cyan-400/40'} ${!hasMatch ? 'opacity-45' : ''}">
-            <div class="flex items-center justify-between text-xs">
-              <span>${item.flag}</span>
-              <span class="px-2 py-0.5 rounded-md bg-white/5 text-slate-300 font-bold text-[10px]">${item.clubs.length} clubs</span>
-            </div>
-            <div class="font-bold text-sm text-white truncate">${item.country}</div>
-            <div class="text-[11px] text-slate-400 truncate">${item.league}</div>
-          </button>
-        `;
-      }).join('');
-
-      grid.querySelectorAll('.league-btn').forEach(btn => {
-        btn.onclick = () => {
-          state.selectedLeagueIndex = parseInt(btn.getAttribute('data-idx') || '0', 10);
-          renderLeaguesGrid(document.getElementById('searchInput').value);
-          renderSelectedLeagueClubs(document.getElementById('searchInput').value);
-        };
-      });
-    }
-
-    function renderHistory() {
-      const container = document.getElementById('matchHistoryContainer');
-      if (state.history.length === 0) {
-        container.innerHTML = `
-          <div class="col-span-full text-center py-8 text-sm text-slate-500 border border-dashed border-white/10 rounded-2xl">
-            Aucun duel disputé pour le moment. Choisis tes pronostics et lance le duel !
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = state.history.map(item => `
-        <div class="bg-slate-950/80 border border-white/10 rounded-2xl p-3.5 space-y-2 hover:border-cyan-400/30 transition">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold truncate ${item.outcome === 'HOME' ? 'text-cyan-300' : 'text-slate-300'}">${item.c1}</span>
-            <span class="px-2.5 py-1 rounded-xl bg-slate-900 border border-white/10 font-display text-base font-extrabold text-white">${item.s1} - ${item.s2}</span>
-            <span class="text-xs font-bold truncate text-right ${item.outcome === 'AWAY' ? 'text-purple-300' : 'text-slate-300'}">${item.c2}</span>
-          </div>
-          <div class="text-[11px] text-amber-300 font-semibold truncate">★ ${item.pronoText}</div>
-          <div class="grid grid-cols-3 gap-1 text-[10px] text-slate-400 pt-1.5 border-t border-white/5 text-center">
-            <span>🚩 <strong class="text-slate-200">${item.stats.corners1} - ${item.stats.corners2}</strong></span>
-            <span>🎯 <strong class="text-slate-200">${item.stats.shots1} - ${item.stats.shots2}</strong></span>
-            <span>🟨 <strong class="text-amber-300">${item.stats.cards1} - ${item.stats.cards2}</strong></span>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    let toastTimeout;
-    function showToast(message, icon = '⚡') {
-      const toast = document.getElementById('toastMessage');
-      document.getElementById('toastText').textContent = message;
-      document.getElementById('toastIcon').textContent = icon;
-      toast.classList.remove('translate-y-20', 'opacity-0');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        toast.classList.add('translate-y-20', 'opacity-0');
-      }, 2500);
-    }
-
-    function launchDuel() {
-      const used = getCurrentDuelLaunchCount();
-      if (used >= MAX_LAUNCHES_PER_DUEL) {
-        updateLaunchUI();
-        showToast('Limite de 2 lancements atteinte sur ce duel !', '🔒');
-        return;
-      }
-
-      const key = getDuelKey(state.club1, state.club2);
-      state.launchesByDuel[key] = used + 1;
-      updateLaunchUI();
-      playDuelStartSound();
-
-      const statusEl = document.getElementById('duelStatus');
-      const btn = document.getElementById('launchDuelBtn');
-      btn.disabled = true;
-
-      let sec = 3;
-      statusEl.textContent = `⏳ Duel en cours (${state.launchesByDuel[key]}/${MAX_LAUNCHES_PER_DUEL})... ${sec}s`;
-
-      const timer = setInterval(() => {
-        sec -= 1;
-        if (sec > 0) {
-          playDuelTickSound();
-          statusEl.textContent = `⏳ Duel en cours (${state.launchesByDuel[key]}/${MAX_LAUNCHES_PER_DUEL})... ${sec}s`;
-        } else {
-          clearInterval(timer);
-          const r1 = getClubRating(state.club1);
-          const r2 = getClubRating(state.club2);
-          const s1 = Math.max(0, Math.round(Math.random() * 3 + (r1 - r2) * 0.08));
-          const s2 = Math.max(0, Math.round(Math.random() * 3 + (r2 - r1) * 0.08));
-          const outcome = s1 > s2 ? 'HOME' : (s2 > s1 ? 'AWAY' : 'DRAW');
-          const totalGoals = s1 + s2;
-          const btts = s1 > 0 && s2 > 0;
-
-          const stats = {
-            corners1: 2 + Math.floor(Math.random() * 8),
-            corners2: 2 + Math.floor(Math.random() * 8),
-            shots1: Math.max(s1 + 1, 2 + Math.floor(Math.random() * 7)),
-            shots2: Math.max(s2 + 1, 2 + Math.floor(Math.random() * 7)),
-            cards1: Math.floor(Math.random() * 4),
-            cards2: Math.floor(Math.random() * 4)
-          };
-
-          document.getElementById('scoreBoardValue').textContent = `${s1} - ${s2}`;
-          document.getElementById('statCorners').textContent = `${stats.corners1} - ${stats.corners2}`;
-          document.getElementById('statShots').textContent = `${stats.shots1} - ${stats.shots2}`;
-          document.getElementById('statCards').textContent = `${stats.cards1} - ${stats.cards2}`;
-
-          let hitCount = 0;
-          let pickedCount = 0;
-          const labels = [];
-
-          if (state.pred1) {
-            pickedCount += 1;
-            const p1Label = state.pred1 === 'HOME' ? `Victoire ${getClubCode(state.club1)}` : (state.pred1 === 'AWAY' ? `Victoire ${getClubCode(state.club2)}` : 'Match Nul');
-            labels.push(p1Label);
-            if (state.pred1 === outcome) hitCount += 1;
-          }
-          if (state.pred2) {
-            pickedCount += 1;
-            labels.push(state.pred2);
-            const okPred2 = (state.pred2 === '+2.5 Buts' && totalGoals > 2.5)
-              || (state.pred2 === '-2.5 Buts' && totalGoals < 2.5)
-              || (state.pred2 === 'Oui (BTTS)' && btts);
-            if (okPred2) hitCount += 1;
-          }
-
-          const anyWin = hitCount > 0;
-          if (pickedCount > 0) {
-            state.totalPredictions += pickedCount;
-            state.wonPredictions += hitCount;
-            if (anyWin) {
-              state.points += hitCount * 10;
-              state.streak += 1;
-            } else {
-              state.streak = 0;
-            }
-          }
-          updateHud();
-          playDuelEndSound(anyWin);
-
-          const pronoText = labels.length > 0 ? `${labels.join(' • ')} (${hitCount}/${pickedCount})` : 'Aucun pronostic sélectionné';
-          state.history.unshift({
-            c1: state.club1,
-            c2: state.club2,
-            s1,
-            s2,
-            outcome,
-            pronoText,
-            stats
-          });
-          renderHistory();
-
-          statusEl.textContent = `✅ ${state.club1} ${s1} - ${s2} ${state.club2} • ${pronoText}`;
-          showToast(`${state.club1} ${s1} - ${s2} ${state.club2}`, anyWin ? '🏆' : '⚽');
-          updateLaunchUI();
-        }
-      }, 1000);
-    }
-
-    function pickRandomMatch() {
-      const i1 = Math.floor(Math.random() * ALL_CLUBS.length);
-      let i2 = Math.floor(Math.random() * ALL_CLUBS.length);
-      if (i2 === i1) i2 = (i1 + 1) % ALL_CLUBS.length;
-      state.club1 = ALL_CLUBS[i1];
-      state.club2 = ALL_CLUBS[i2];
-      state.pred1 = null;
-      renderSelects();
-      syncMatchStage();
-      renderSelectedLeagueClubs(document.getElementById('searchInput').value);
-      showToast('Duel aléatoire généré !', '🎲');
-    }
-
-    function initApp() {
-      renderSelects();
-      renderLeaguesGrid();
-      renderSelectedLeagueClubs();
-      syncMatchStage();
-      updateHud();
-      renderHistory();
-
-      document.querySelectorAll('.p1-btn').forEach(btn => {
-        btn.onclick = () => {
-          const val = btn.getAttribute('data-p1');
-          state.pred1 = state.pred1 === val ? null : val;
-          syncPronoButtons();
-        };
-      });
-
-      document.querySelectorAll('.p2-btn').forEach(btn => {
-        btn.onclick = () => {
-          const val = btn.getAttribute('data-p2');
-          state.pred2 = state.pred2 === val ? null : val;
-          syncPronoButtons();
-        };
-      });
-
-      document.getElementById('soundToggleBtn').onclick = () => {
-        state.soundEnabled = !state.soundEnabled;
-        if (state.soundEnabled) playDuelTickSound();
-        updateHud();
-        showToast(state.soundEnabled ? 'Son activé' : 'Son coupé', state.soundEnabled ? '🔊' : '🔇');
-      };
-
-      document.getElementById('launchDuelBtn').onclick = launchDuel;
-      document.getElementById('randomMatchBtn').onclick = pickRandomMatch;
-      document.getElementById('clearHistoryBtn').onclick = () => {
-        state.history = [];
-        renderHistory();
-        showToast('Historique effacé', '🗑️');
-      };
-      document.getElementById('searchInput').oninput = (e) => {
-        renderLeaguesGrid(e.target.value);
-        renderSelectedLeagueClubs(e.target.value);
-      };
-    }
-
-    window.addEventListener('DOMContentLoaded', initApp);
-  </script>
-
-  
+// compteur de visites
+(function(){const el=$('visits'),k='lp_visits',n=(+localStorage.getItem(k)||0)+1;try{localStorage.setItem(k,n)}catch(e){}el.textContent=n;
+fetch('https://api.counterapi.dev/v1/lavero_predictor_annickmachou/visits/up').then(r=>r.ok?r.json():null).then(d=>{if(d&&typeof d.count==='number')el.textContent=d.count}).catch(()=>{})})();
+</script>
 <script data-cfasync="false" src="https://bauval.org/14/f358392e28de221b1f78716e59fc0d84"></script>
-  <!-- Compteur de visites LAVERO PREDICTOR -->
-  <div id="laveroVisitCounter" style="position:fixed;bottom:14px;left:14px;z-index:45;background:rgba(9,13,32,0.9);color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);padding:6px 12px;border-radius:12px;font-size:12px;font-weight:700;backdrop-filter:blur(8px);box-shadow:0 8px 20px rgba(0,0,0,0.45);">
-    👀 Visites : <span id="visitCountValue" style="color:#38bdf8;">...</span>
-  </div>
-
-  <script>
-    (function () {
-      const countEl = document.getElementById('visitCountValue');
-      if (!countEl) return;
-
-      const namespace = 'lavero_predictor_annickmachou';
-      const key = 'visits';
-      const localKey = 'lavero_local_visits_v1';
-
-      let localCount = parseInt(localStorage.getItem(localKey) || '0', 10) + 1;
-      localStorage.setItem(localKey, String(localCount));
-      countEl.textContent = String(localCount);
-
-      fetch(`https://api.counterapi.dev/v1/${namespace}/${key}/up`)
-        .then((res) => res.ok ? res.json() : null)
-        .then((data) => {
-          if (data && typeof data.count === 'number') {
-            countEl.textContent = String(data.count);
-          }
-        })
-        .catch(() => {});
-    })();
-
 </body>
 </html>
