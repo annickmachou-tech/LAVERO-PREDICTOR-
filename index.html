@@ -125,6 +125,8 @@ async function load(force){
 function rating(team,country,st){
   const n=nrm(team),l=lgOf(country),coef=l?l[3]:.6;
   let R=1400+coef*150+(TA.some(k=>n.includes(k))?170:TB.some(k=>n.includes(k))?95:0);
+  const lst=l?l[4].split('|').map(nrm):[],ix=lst.findIndex(c=>c&&(n.includes(c)||c.includes(n)));
+  if(ix>=0)R+=(lst.length-ix)*11-lst.length*5;else if(l)R-=30; // rang du club dans son championnat
   const f=(ls.get('lp_form',{})[n])||[];
   let gf=1.35,ga=1.35;
   if(st){gf=st.gf;ga=st.ga;R+=(gf-ga)*35;return{R,gf,ga,n:st.n,pts:0}}
@@ -136,20 +138,27 @@ function rating(team,country,st){
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pois=(l,k)=>{let p=Math.exp(-l);for(let i=1;i<=k;i++)p*=l/i;return p};
 function predict(e){
-  const H=rating(e.home,e.country,e.st&&e.st.h),A=rating(e.away,e.country,e.st&&e.st.a),d=(H.R-A.R)/900;
-  const lh=clamp(1.4*(1+d*.9)*(A.ga/1.35)**.35*(H.gf/1.35)**.35*1.1,.35,3.6);
-  const la=clamp(1.15*(1-d*.9)*(H.ga/1.35)**.35*(A.gf/1.35)**.35,.3,3.2);
+  const H=rating(e.home,e.country,e.st&&e.st.h),A=rating(e.away,e.country,e.st&&e.st.a),d=(H.R-A.R)/600;
+  let lh=clamp(1.4*(1+d*.9)*(A.ga/1.35)**.35*(H.gf/1.35)**.35*1.1,.35,3.6);
+  let la=clamp(1.15*(1-d*.9)*(H.ga/1.35)**.35*(A.gf/1.35)**.35,.3,3.2);
+  const hs=[...String(e.id)+e.home+e.away].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),rn=x=>((x*9301+49297)%233280)/233280;
+  lh=clamp(lh*(1+(rn(hs)-.5)*.2),.3,3.8);la=clamp(la*(1+(rn(hs+17)-.5)*.2),.25,3.4); // variation de forme du jour
   let pH=0,pD=0,pA=0,bt=0,ov=0,best=[0,0,0];
   for(let i=0;i<=7;i++)for(let j=0;j<=7;j++){const p=pois(lh,i)*pois(la,j);
     if(i>j)pH+=p;else if(i==j)pD+=p;else pA+=p;
-    if(i&&j)bt+=p;if(i+j>2)ov+=p;if(p>best[2])best=[i,j,p]}
+    if(i&&j)bt+=p;if(i+j>2)ov+=p}
   const s=pH+pD+pA;pH/=s;pD/=s;pA/=s;
+  if(e.st&&e.st.api){const a=e.st.api;pH=.6*pH+.4*a.pH;pD=.6*pD+.4*a.pD;pA=.6*pA+.4*a.pA}
+  const tp=Math.max(pH,pD,pA),want=pH==tp?1:pA==tp?-1:0;
+  for(let i=0;i<=7;i++)for(let j=0;j<=7;j++){const p=pois(lh,i)*pois(la,j);if(Math.sign(i-j)==want&&p>best[2])best=[i,j,p]}
   const cb=CARDS[(lgOf(e.country)||[])[1]]||4.2,close=1-Math.abs(pH-pA);
   const diff=lh-la;
-  const sot=[2.1+1.75*lh+.2*(la<1?1:0),2.0+1.75*la].map(x=>Math.round(clamp(x,1,10)));
-  const cor=[3.7+1.45*lh+.5*Math.max(0,-diff),3.4+1.45*la+.5*Math.max(0,diff)].map(x=>Math.round(clamp(x,2,12)));
-  const yc=(e.st?[e.st.h.y*(1+.12*(la-lh)),e.st.a.y*(1+.12*(lh-la))]:[cb/2*(1+.22*(la-lh)+.1*close),cb/2*(1+.22*(lh-la)+.1*close)]).map(x=>Math.round(clamp(x,.5,5)));
-  const red=e.st?Math.round(clamp((e.st.h.rd+e.st.a.rd)*100,2,30)):Math.round(clamp(5+close*6+(cb-4)*2,4,18));
+  const vv=k=>1+(rn(hs+k*31)-.5)*.42;
+  const sot=[(2.1+1.75*lh+.2*(la<1?1:0))*vv(1),(2.0+1.75*la)*vv(2)].map(x=>Math.round(clamp(x,1,10)));
+  const cor=[(3.7+1.45*lh+.5*Math.max(0,-diff))*vv(3),(3.4+1.45*la+.5*Math.max(0,diff))*vv(4)].map(x=>Math.round(clamp(x,2,12)));
+  const hasC=e.st&&e.st.h.y>0&&e.st.a.y>0;
+  const yc=(hasC?[e.st.h.y*(1+.12*(la-lh)),e.st.a.y*(1+.12*(lh-la))]:[cb/2*(1+.22*(la-lh)+.1*close)*vv(5),cb/2*(1+.22*(lh-la)+.1*close)*vv(6)]).map(x=>Math.round(clamp(x,.5,5)));
+  const red=hasC?Math.round(clamp((e.st.h.rd+e.st.a.rd)*100,2,30)):Math.round(clamp(5+close*6+(cb-4)*2,4,18));
   const top=Math.max(pH,pD,pA);
   return{score:best.slice(0,2),pH,pD,pA,bt,ov,sot,cor,yc,red,lh,la,H,A,conf:top>.55?'Élevée':top>.42?'Moyenne':'Faible',pick:pH==top?e.home:pA==top?e.away:'Match nul'};
 }
@@ -168,18 +177,35 @@ function duelHTML(e){
    <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">+2.5 buts</div><b class="text-white">${pc(p.ov)}</b></div>
    <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">Les 2 marquent</div><b class="text-white">${pc(p.bt)}</b></div>
    <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">🟥 Rouge</div><b class="text-rose-300">${p.red}%</b></div></div>
-  <div class="text-[10px] text-slate-500 leading-snug">📈 ${e.home} : ${frm(p.H)}<br>📈 ${e.away} : ${frm(p.A)}<br>Prédiction statistique (modèle de Poisson), à titre indicatif.</div></div>`;
+  <div class="text-[10px] text-slate-500 leading-snug">📈 ${e.home} : ${frm(p.H)}<br>📈 ${e.away} : ${frm(p.A)}<br>Prédiction statistique (modèle de Poisson), à titre indicatif.<br>${e.st?'✅ Statistiques réelles API-Football':'⚠️ Estimation (données indisponibles : '+(e.err||'relais non configuré')+')'}</div></div>`;
 }
 
-async function stat(id,lg,se){
-  const k='lp_st_'+id+'_'+lg,c=ls.get(k,null),day=iso(new Date());if(c&&c.day===day)return c.v;
-  const s=(await(await fetch(`${RELAY}/teams/statistics?league=${lg}&season=${se}&team=${id}`)).json()).response;
-  const n=s.fixtures.played.total;if(!n)return null;
-  const sum=o=>Object.values(o||{}).reduce((a,x)=>a+(x.total||0),0);
-  const v={n,gf:+s.goals.for.average.total,ga:+s.goals.against.average.total,y:sum(s.cards.yellow)/n,rd:sum(s.cards.red)/n};
-  ls.set(k,{day,v});return v}
-async function loadStats(e){if(!RELAY||!e.homeId||e.st)return;
-  try{const[h,a]=await Promise.all([stat(e.homeId,e.leagueId,e.season),stat(e.awayId,e.leagueId,e.season)]);if(h&&a&&h.gf==h.gf&&a.gf==a.gf)e.st={h,a}}catch(x){}}
+async function api(path){const j=await(await fetch(RELAY+path)).json(),er=j.errors,m=Array.isArray(er)?er[0]:er&&Object.values(er)[0];
+  if(m)throw new Error(String(m).slice(0,150));return j.response||[]}
+const num=v=>{v=parseFloat(v);return isFinite(v)?v:null};
+const sumC=o=>Object.values(o||{}).reduce((a,x)=>a+((x&&x.total)||0),0);
+function mk(t,side){
+  const l=t.league||{},l5=t.last_5||{},n=(l.fixtures&&l.fixtures.played&&l.fixtures.played.total)||0;
+  const g=k=>{const a=l.goals&&l.goals[k]&&l.goals[k].average;return a?(num(a[side])??num(a.total)):null};
+  const f5=k=>l5.goals&&l5.goals[k]?num(l5.goals[k].average):null;
+  const mix=(a,b)=>a!=null&&b!=null?.65*a+.35*b:(a??b);
+  const gf=mix(g('for'),f5('for')),ga=mix(g('against'),f5('against'));
+  if(gf==null||ga==null)return null;
+  return{n:n||l5.played||0,gf,ga,y:n?sumC(l.cards&&l.cards.yellow)/n:null,rd:n?sumC(l.cards&&l.cards.red)/n:null,form:l.form||''};
+}
+async function ts(id,lg,se,side){const r=await api(`/teams/statistics?league=${lg}&season=${se}&team=${id}`);if(!r.fixtures)throw new Error('statistiques absentes');return mk({league:r},side)}
+async function loadStats(e){
+  if(!RELAY||e.st)return;
+  const k='lp_pr_'+e.id,c=ls.get(k,null),day=iso(new Date());if(c&&c.day===day){e.st=c.v;return}
+  try{
+    const p=(await api('/predictions?fixture='+e.id))[0],t=p.teams,pc=(p.predictions&&p.predictions.percent)||{};
+    const h=mk(t.home,'home'),a=mk(t.away,'away');if(!h||!a)throw new Error('statistiques absentes');
+    e.st={h,a,api:{pH:(num(pc.home)||0)/100,pD:(num(pc.draw)||0)/100,pA:(num(pc.away)||0)/100}};
+    if(e.st.api.pH+e.st.api.pD+e.st.api.pA<.9)delete e.st.api;
+    e.err=null;ls.set(k,{day,v:e.st});
+  }catch(x){e.err=x.message;
+    try{const[h,a]=await Promise.all([ts(e.homeId,e.leagueId,e.season,'home'),ts(e.awayId,e.leagueId,e.season,'away')]);if(h&&a){e.st={h,a};e.err=null;ls.set(k,{day,v:e.st})}}catch(y){e.err+=' / '+y.message}}
+}
 
 // ---------- AFFICHAGE ----------
 function render(){
