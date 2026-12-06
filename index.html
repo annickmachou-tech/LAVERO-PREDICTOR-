@@ -137,39 +137,49 @@ function rating(team,country,st){
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pois=(l,k)=>{let p=Math.exp(-l);for(let i=1;i<=k;i++)p*=l/i;return p};
+const R32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pk=(m,u)=>{let k=0,p=Math.exp(-m),c=p;while(u>c&&k<25){k++;p*=m/k;c+=p}return k};
+const rkp=t=>t.size>1?(t.size-t.rank)/(t.size-1):.5;
+const fp=f=>{f=(f||'').slice(-5);return f?[...f].reduce((a,c)=>a+(c=='W'?3:c=='D'?1:0),0)/(3*f.length):.5};
+function lamSD(sd){
+  const{h,a,lg}=sd,nz=(v,b)=>v==null?b:v,sh=(v,b,n)=>b+(v-b)*(n/(n+5));
+  const hf=sh(nz(h.hgf,nz(h.gf,lg.h)),lg.h,h.hn||h.n),ha=sh(nz(h.hga,nz(h.ga,lg.a)),lg.a,h.hn||h.n);
+  const af=sh(nz(a.agf,nz(a.gf,lg.a)),lg.a,a.an||a.n),aa=sh(nz(a.aga,nz(a.ga,lg.h)),lg.h,a.an||a.n);
+  const q=(rkp(h)-rkp(a))*.12+(fp(h.form)-fp(a.form))*.08; // classement + forme des 5 derniers matchs
+  return[clamp(hf*aa/lg.h*(1+q),.25,4),clamp(af*ha/lg.a*(1-q),.2,3.6)];
+}
 function predict(e){
-  const H=rating(e.home,e.country,e.st&&e.st.h),A=rating(e.away,e.country,e.st&&e.st.a),d=(H.R-A.R)/600;
-  let lh=clamp(1.4*(1+d*.9)*(A.ga/1.35)**.35*(H.gf/1.35)**.35*1.1,.35,3.6);
-  let la=clamp(1.15*(1-d*.9)*(H.ga/1.35)**.35*(A.gf/1.35)**.35,.3,3.2);
-  const hs=[...String(e.id)+e.home+e.away].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),rn=x=>((x*9301+49297)%233280)/233280;
-  lh=clamp(lh*(1+(rn(hs)-.5)*.2),.3,3.8);la=clamp(la*(1+(rn(hs+17)-.5)*.2),.25,3.4); // variation de forme du jour
-  let pH=0,pD=0,pA=0,bt=0,ov=0,best=[0,0,0];
-  for(let i=0;i<=7;i++)for(let j=0;j<=7;j++){const p=pois(lh,i)*pois(la,j);
-    if(i>j)pH+=p;else if(i==j)pD+=p;else pA+=p;
-    if(i&&j)bt+=p;if(i+j>2)ov+=p}
-  const s=pH+pD+pA;pH/=s;pD/=s;pA/=s;
-  if(e.st&&e.st.api){const a=e.st.api;pH=.6*pH+.4*a.pH;pD=.6*pD+.4*a.pD;pA=.6*pA+.4*a.pA}
-  const tp=Math.max(pH,pD,pA),want=pH==tp?1:pA==tp?-1:0;
-  for(let i=0;i<=7;i++)for(let j=0;j<=7;j++){const p=pois(lh,i)*pois(la,j);if(Math.sign(i-j)==want&&p>best[2])best=[i,j,p]}
-  const cb=CARDS[(lgOf(e.country)||[])[1]]||4.2,close=1-Math.abs(pH-pA);
-  const diff=lh-la;
-  const vv=k=>1+(rn(hs+k*31)-.5)*.42;
-  const sot=[(2.1+1.75*lh+.2*(la<1?1:0))*vv(1),(2.0+1.75*la)*vv(2)].map(x=>Math.round(clamp(x,1,10)));
-  const cor=[(3.7+1.45*lh+.5*Math.max(0,-diff))*vv(3),(3.4+1.45*la+.5*Math.max(0,diff))*vv(4)].map(x=>Math.round(clamp(x,2,12)));
-  const hasC=e.st&&e.st.h.y>0&&e.st.a.y>0;
-  const yc=(hasC?[e.st.h.y*(1+.12*(la-lh)),e.st.a.y*(1+.12*(lh-la))]:[cb/2*(1+.22*(la-lh)+.1*close)*vv(5),cb/2*(1+.22*(lh-la)+.1*close)*vv(6)]).map(x=>Math.round(clamp(x,.5,5)));
-  const red=hasC?Math.round(clamp((e.st.h.rd+e.st.a.rd)*100,2,30)):Math.round(clamp(5+close*6+(cb-4)*2,4,18));
-  const top=Math.max(pH,pD,pA);
-  return{score:best.slice(0,2),pH,pD,pA,bt,ov,sot,cor,yc,red,lh,la,H,A,conf:top>.55?'Élevée':top>.42?'Moyenne':'Faible',pick:pH==top?e.home:pA==top?e.away:'Match nul'};
+  const hs=[...String(e.id)+e.home+e.away].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),rng=R32(hs);
+  let lh,la,H=null,A=null;
+  if(e.sd){[lh,la]=lamSD(e.sd)}
+  else{H=rating(e.home,e.country);A=rating(e.away,e.country);const d=(H.R-A.R)/600;
+    lh=clamp(1.4*(1+d*.9)*(A.ga/1.35)**.35*(H.gf/1.35)**.35*1.1,.35,3.6);
+    la=clamp(1.15*(1-d*.9)*(H.ga/1.35)**.35*(A.gf/1.35)**.35,.3,3.2);
+    lh=clamp(lh*(1+(rng()-.5)*.25),.3,3.8);la=clamp(la*(1+(rng()-.5)*.25),.25,3.4)}
+  const cells=[];let pH=0,pD=0,pA=0,bt=0,ov=0;
+  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const p=pois(lh,i)*pois(la,j);cells.push([i,j,p]);
+    if(i>j)pH+=p;else if(i==j)pD+=p;else pA+=p;if(i&&j)bt+=p;if(i+j>2)ov+=p}
+  const s=pH+pD+pA;pH/=s;pD/=s;pA/=s;bt/=s;ov/=s;
+  // le scénario est tiré selon les probabilités : victoire domicile, nul ou victoire extérieur, avec tous les scores possibles
+  const w=[pH,pD,pA].map(x=>Math.pow(x,1.15)),ws=w[0]+w[1]+w[2],u=rng()*ws,o=u<w[0]?1:u<w[0]+w[1]?0:-1;
+  const cs=cells.filter(c=>Math.sign(c[0]-c[1])==o),tw=cs.reduce((a,c)=>a+Math.pow(c[2],1.2),0);
+  let v=rng()*tw,best=cs[0];for(const c of cs){v-=Math.pow(c[2],1.2);if(v<=0){best=c;break}}
+  const cb=CARDS[(lgOf(e.country)||[])[1]]||4.2,close=1-Math.abs(pH-pA),diff=lh-la;
+  const sotM=[2.1+1.75*lh+.2*(la<1?1:0),2.0+1.75*la],corM=[3.7+1.45*lh+.5*Math.max(0,-diff),3.4+1.45*la+.5*Math.max(0,diff)];
+  const ycM=[cb/2*(1+.22*(la-lh)+.1*close),cb/2*(1+.22*(lh-la)+.1*close)];
+  const sot=sotM.map((m,i)=>Math.max(1,best[i],pk(clamp(m,1,9),rng()))),cor=corM.map(m=>pk(clamp(m,2,10),rng())),yc=ycM.map(m=>pk(clamp(m,.6,4.5),rng()));
+  const red=Math.round(clamp(5+close*6+(cb-4)*2,4,18)),top=Math.max(pH,pD,pA);
+  return{score:[best[0],best[1]],pH,pD,pA,bt,ov,sot,cor,yc,red,lh,la,H,A,conf:top>.55?'Élevée':top>.42?'Moyenne':'Faible',pick:o==1?'victoire '+e.home:o==-1?'victoire '+e.away:'match nul'};
 }
 const pc=x=>Math.round(x*100)+'%';
 function duelHTML(e){
   const p=predict(e),frm=(T,n)=>T.n?`${T.n} matchs : ${T.gf.toFixed(1)} buts marqués / ${T.ga.toFixed(1)} encaissés`:'niveau estimé (peu de données récentes)';
   const row=(ic,l,a,b)=>`<div class="grid grid-cols-3 items-center text-center py-1.5 border-t border-white/5"><b class="font-display text-lg text-white">${a}</b><span class="text-[11px] text-slate-400">${ic} ${l}</span><b class="font-display text-lg text-white">${b}</b></div>`;
+  const info=e.sd?[[e.home,e.sd.h],[e.away,e.sd.a]].map(([n,t])=>`📊 ${n} : ${t.rank}e/${t.size} • ${t.pts} pts • forme ${t.form||'—'}`).join('<br>'):`📈 ${e.home} : ${frm(p.H)}<br>📈 ${e.away} : ${frm(p.A)}`;
   return`<div class="mt-3 bg-slate-950/90 border border-cyan-400/25 rounded-2xl p-3.5 space-y-2.5">
   <div class="text-center"><div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Score prédit</div>
   <div class="font-display text-4xl font-extrabold text-cyan-300">${p.score[0]} - ${p.score[1]}</div>
-  <div class="text-xs text-amber-300 font-semibold">★ Favori : ${p.pick} • Confiance ${p.conf}</div></div>
+  <div class="text-xs text-amber-300 font-semibold">★ Scénario : ${p.pick} • Confiance ${p.conf}</div></div>
   <div class="flex h-2 rounded-full overflow-hidden"><div style="width:${pc(p.pH)};background:#38bdf8"></div><div style="width:${pc(p.pD)};background:#64748b"></div><div style="width:${pc(p.pA)};background:#a78bfa"></div></div>
   <div class="grid grid-cols-3 text-center text-[11px] font-bold"><span class="text-sky-300">1 • ${pc(p.pH)}</span><span class="text-slate-300">N • ${pc(p.pD)}</span><span class="text-violet-300">2 • ${pc(p.pA)}</span></div>
   <div>${row('🎯','Tirs cadrés',p.sot[0],p.sot[1])}${row('🚩','Corners',p.cor[0],p.cor[1])}${row('🟨','Cartons jaunes',p.yc[0],p.yc[1])}</div>
@@ -177,34 +187,39 @@ function duelHTML(e){
    <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">+2.5 buts</div><b class="text-white">${pc(p.ov)}</b></div>
    <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">Les 2 marquent</div><b class="text-white">${pc(p.bt)}</b></div>
    <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">🟥 Rouge</div><b class="text-rose-300">${p.red}%</b></div></div>
-  <div class="text-[10px] text-slate-500 leading-snug">📈 ${e.home} : ${frm(p.H)}<br>📈 ${e.away} : ${frm(p.A)}<br>Prédiction statistique (modèle de Poisson), à titre indicatif.<br>${e.st?'✅ Statistiques réelles API-Football':'⚠️ Estimation (données indisponibles : '+(e.err||'relais non configuré')+')'}</div></div>`;
+  <div class="text-[10px] text-slate-500 leading-snug">${info}<br>Prédiction statistique (modèle de Poisson), à titre indicatif.<br>${e.sd?'✅ Classement et résultats réels (API-Football) • cartons, tirs et corners estimés':'⚠️ Estimation (données indisponibles : '+(e.err||'relais non configuré')+')'}</div></div>`;
 }
 
-async function api(path){const j=await(await fetch(RELAY+path)).json(),er=j.errors,m=Array.isArray(er)?er[0]:er&&Object.values(er)[0];
-  if(m)throw new Error(String(m).slice(0,150));return j.response||[]}
-const num=v=>{v=parseFloat(v);return isFinite(v)?v:null};
-const sumC=o=>Object.values(o||{}).reduce((a,x)=>a+((x&&x.total)||0),0);
-function mk(t,side){
-  const l=t.league||{},l5=t.last_5||{},n=(l.fixtures&&l.fixtures.played&&l.fixtures.played.total)||0;
-  const g=k=>{const a=l.goals&&l.goals[k]&&l.goals[k].average;return a?(num(a[side])??num(a.total)):null};
-  const f5=k=>l5.goals&&l5.goals[k]?num(l5.goals[k].average):null;
-  const mix=(a,b)=>a!=null&&b!=null?.65*a+.35*b:(a??b);
-  const gf=mix(g('for'),f5('for')),ga=mix(g('against'),f5('against'));
-  if(gf==null||ga==null)return null;
-  return{n:n||l5.played||0,gf,ga,y:n?sumC(l.cards&&l.cards.yellow)/n:null,rd:n?sumC(l.cards&&l.cards.red)/n:null,form:l.form||''};
+let lastCall=0;
+async function api(path){
+  for(let t=0;t<2;t++){
+    const w=Math.max(0,lastCall+6500-Date.now());lastCall=Date.now()+w;if(w)await new Promise(r=>setTimeout(r,w));
+    const j=await(await fetch(RELAY+path)).json(),er=j.errors,m=Array.isArray(er)?er[0]:er&&Object.values(er)[0];
+    if(!m)return j.response||[];
+    if(/too many/i.test(String(m))&&!t){await new Promise(r=>setTimeout(r,12000));continue}
+    throw new Error(String(m).slice(0,140));
+  }
 }
-async function ts(id,lg,se,side){const r=await api(`/teams/statistics?league=${lg}&season=${se}&team=${id}`);if(!r.fixtures)throw new Error('statistiques absentes');return mk({league:r},side)}
+async function standings(id,se){
+  const k='lp_sd_'+id,day=iso(new Date()),c=ls.get(k,null);if(c&&c.day===day)return c.v;
+  S.sdp=S.sdp||{};
+  if(!S.sdp[id])S.sdp[id]=(async()=>{
+    const r=await api(`/standings?league=${id}&season=${se}`),gs=r[0]&&r[0].league&&r[0].league.standings;if(!gs)throw new Error('pas de classement pour cette compétition');
+    const T={};let hg=0,hp=0,ag=0,ap=0;
+    gs.forEach(g=>g.forEach(x=>{const H=x.home||{},A=x.away||{},L=x.all||{},gl=(o,k)=>(o.goals&&o.goals[k])||0,pl=o=>o.played||0;
+      T[x.team.id]={rank:x.rank,size:g.length,pts:x.points,form:x.form||'',n:pl(L),hn:pl(H),an:pl(A),
+        hgf:pl(H)?gl(H,'for')/pl(H):null,hga:pl(H)?gl(H,'against')/pl(H):null,agf:pl(A)?gl(A,'for')/pl(A):null,aga:pl(A)?gl(A,'against')/pl(A):null,
+        gf:pl(L)?gl(L,'for')/pl(L):null,ga:pl(L)?gl(L,'against')/pl(L):null};
+      hg+=gl(H,'for');hp+=pl(H);ag+=gl(A,'for');ap+=pl(A)}));
+    if(!hp||!ap)throw new Error('classement vide (début de saison ?)');
+    const v={T,lg:{h:hg/hp,a:ag/ap}};ls.set(k,{day,v});return v})();
+  try{return await S.sdp[id]}catch(x){delete S.sdp[id];throw x}
+}
 async function loadStats(e){
-  if(!RELAY||e.st)return;
-  const k='lp_pr_'+e.id,c=ls.get(k,null),day=iso(new Date());if(c&&c.day===day){e.st=c.v;return}
-  try{
-    const p=(await api('/predictions?fixture='+e.id))[0],t=p.teams,pc=(p.predictions&&p.predictions.percent)||{};
-    const h=mk(t.home,'home'),a=mk(t.away,'away');if(!h||!a)throw new Error('statistiques absentes');
-    e.st={h,a,api:{pH:(num(pc.home)||0)/100,pD:(num(pc.draw)||0)/100,pA:(num(pc.away)||0)/100}};
-    if(e.st.api.pH+e.st.api.pD+e.st.api.pA<.9)delete e.st.api;
-    e.err=null;ls.set(k,{day,v:e.st});
-  }catch(x){e.err=x.message;
-    try{const[h,a]=await Promise.all([ts(e.homeId,e.leagueId,e.season,'home'),ts(e.awayId,e.leagueId,e.season,'away')]);if(h&&a){e.st={h,a};e.err=null;ls.set(k,{day,v:e.st})}}catch(y){e.err+=' / '+y.message}}
+  if(!RELAY||e.sd||!e.leagueId)return;
+  try{const d=await standings(e.leagueId,e.season),h=d.T[e.homeId],a=d.T[e.awayId];
+    if(!h||!a)throw new Error('équipes absentes du classement');e.sd={h,a,lg:d.lg};e.err=null}
+  catch(x){e.err=x.message}
 }
 
 // ---------- AFFICHAGE ----------
