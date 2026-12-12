@@ -28,8 +28,10 @@ body{font-family:'Space Grotesk',sans-serif;background:radial-gradient(circle at
   </div>
   <input id="q" placeholder="🔍 Pays, championnat ou club..." class="w-full bg-slate-950 border border-white/15 rounded-2xl px-4 py-2.5 text-sm placeholder:text-slate-500 focus:outline-none focus:border-cyan-400">
   <div id="countries" class="bar flex gap-2 overflow-x-auto pb-1"></div>
+  <button id="couponBtn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-display font-extrabold text-sm active:scale-95">🎫 Créer mon coupon cote 20</button>
 </header>
 <main class="max-w-3xl mx-auto px-4 space-y-3">
+  <div id="coupon"></div>
   <div id="status" class="text-xs text-slate-400"></div>
   <div id="list" class="space-y-3"></div>
 </main>
@@ -141,17 +143,19 @@ const R32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.i
 const pk=(m,u)=>{let k=0,p=Math.exp(-m),c=p;while(u>c&&k<25){k++;p*=m/k;c+=p}return k};
 const rkp=t=>t.size>1?(t.size-t.rank)/(t.size-1):.5;
 const fp=f=>{f=(f||'').slice(-5);return f?[...f].reduce((a,c)=>a+(c=='W'?3:c=='D'?1:0),0)/(3*f.length):.5};
-function lamSD(sd){
+function lamSD(sd,r5){
   const{h,a,lg}=sd,nz=(v,b)=>v==null?b:v,sh=(v,b,n)=>b+(v-b)*(n/(n+5));
-  const hf=sh(nz(h.hgf,nz(h.gf,lg.h)),lg.h,h.hn||h.n),ha=sh(nz(h.hga,nz(h.ga,lg.a)),lg.a,h.hn||h.n);
-  const af=sh(nz(a.agf,nz(a.gf,lg.a)),lg.a,a.an||a.n),aa=sh(nz(a.aga,nz(a.ga,lg.h)),lg.h,a.an||a.n);
-  const q=(rkp(h)-rkp(a))*.12+(fp(h.form)-fp(a.form))*.08; // classement + forme des 5 derniers matchs
+  let hf=sh(nz(h.hgf,nz(h.gf,lg.h)),lg.h,h.hn||h.n),ha=sh(nz(h.hga,nz(h.ga,lg.a)),lg.a,h.hn||h.n);
+  let af=sh(nz(a.agf,nz(a.gf,lg.a)),lg.a,a.an||a.n),aa=sh(nz(a.aga,nz(a.ga,lg.h)),lg.h,a.an||a.n);
+  if(r5&&r5.h&&r5.a){const bl=(x,r)=>r!=null?.65*x+.35*r:x;hf=bl(hf,r5.h.gf);ha=bl(ha,r5.h.ga);af=bl(af,r5.a.gf);aa=bl(aa,r5.a.ga)} // 5 derniers matchs : buts marqués/encaissés
+  let q=(rkp(h)-rkp(a))*.12+(fp(h.form)-fp(a.form))*.1; // classement + forme (W/D/L)
+  if(r5&&r5.h&&r5.a&&r5.h.form!=null&&r5.a.form!=null)q+=(r5.h.form-r5.a.form)/100*.1;
   return[clamp(hf*aa/lg.h*(1+q),.25,4),clamp(af*ha/lg.a*(1-q),.2,3.6)];
 }
 function predict(e){
   const hs=[...String(e.id)+e.home+e.away].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),rng=R32(hs);
   let lh,la,H=null,A=null;
-  if(e.sd){[lh,la]=lamSD(e.sd)}
+  if(e.sd){[lh,la]=lamSD(e.sd,e.r5)}
   else{H=rating(e.home,e.country);A=rating(e.away,e.country);const d=(H.R-A.R)/600;
     lh=clamp(1.4*(1+d*.9)*(A.ga/1.35)**.35*(H.gf/1.35)**.35*1.1,.35,3.6);
     la=clamp(1.15*(1-d*.9)*(H.ga/1.35)**.35*(A.gf/1.35)**.35,.3,3.2);
@@ -169,36 +173,45 @@ function predict(e){
   const ycM=[cb/2*(1+.22*(la-lh)+.1*close),cb/2*(1+.22*(lh-la)+.1*close)];
   const sot=sotM.map((m,i)=>Math.max(1,best[i],pk(clamp(m,1,9),rng()))),cor=corM.map(m=>pk(clamp(m,2,10),rng())),yc=ycM.map(m=>pk(clamp(m,.6,4.5),rng()));
   const red=Math.round(clamp(5+close*6+(cb-4)*2,4,18)),top=Math.max(pH,pD,pA);
-  // ---- pronostics conseillés (suivent les probabilités, pas la simulation du score) ----
-  const pr=f=>cells.reduce((a,c)=>a+(f(c)?c[2]:0),0)/s,o15=pr(c=>c[0]+c[1]>1),u35=pr(c=>c[0]+c[1]<4);
-  const main=(M,lines)=>{let b=null;lines.forEach(L=>{let c=0,pp=Math.exp(-M);for(let k=0;k<=Math.floor(L);k++){if(k)pp*=M/k;c+=pp}const po=1-c;if(!b||Math.abs(po-.5)<Math.abs(b.po-.5))b={L,po}});return b.po>=.5?{t:'Plus de '+b.L,p:b.po}:{t:'Moins de '+b.L,p:1-b.po}};
-  const nm=[e.home,'Match nul',e.away],ix=[pH,pD,pA].indexOf(top);
-  const safe=[[pH+pD,e.home+' ne perd pas'],[pD+pA,e.away+' ne perd pas'],[o15,'Plus de 1.5 buts'],[u35,'Moins de 3.5 buts']].sort((a,b)=>b[0]-a[0])[0];
-  const gl=[[ov,'Plus de 2.5 buts'],[1-ov,'Moins de 2.5 buts'],[bt,'Les 2 équipes marquent'],[1-bt,'Au moins une équipe ne marque pas']].sort((a,b)=>b[0]-a[0])[0];
-  const cr=main(corM[0]+corM[1],[7.5,8.5,9.5,10.5,11.5,12.5]),cd=main(ycM[0]+ycM[1],[2.5,3.5,4.5,5.5,6.5]);
-  const picks=[{k:'Pronostic principal',t:ix==1?'Match nul':'Victoire '+nm[ix],p:top},{k:'Option plus sûre',t:safe[1],p:safe[0]},{k:'Buts',t:gl[1],p:gl[0]},{k:'Corners',t:cr.t+' corners',p:cr.p},{k:'Cartons jaunes',t:cd.t+' cartons',p:cd.p}];
-  return{picks,score:[best[0],best[1]],pH,pD,pA,bt,ov,sot,cor,yc,red,lh,la,H,A,conf:top>.55?'Élevée':top>.42?'Moyenne':'Faible',pick:o==1?'victoire '+e.home:o==-1?'victoire '+e.away:'match nul'};
+  if(e.r5){const y=e.r5;if(y.h.y>0)ycM[0]=.6*y.h.y+.4*ycM[0];if(y.a.y>0)ycM[1]=.6*y.a.y+.4*ycM[1]}
+  // ---- UN SEUL pronostic : victoire si un favori net, sinon la meilleure option parmi cartons / corners / tirs / buts ----
+  const ge=(M,k)=>{let c=0,pp=Math.exp(-M);for(let i=0;i<k;i++){if(i)pp*=M/i;c+=pp}return 1-c};
+  const line=(M,a,b,thr)=>{for(let k=b;k>=a;k--){const q=ge(M,k);if(q>=thr)return{k,p:q}}return null};
+  const nm=[e.home,'Match nul',e.away],ix=[pH,pD,pA].indexOf(top);let pick1;
+  if(top>=.6)pick1={t:ix==1?'Match nul':'Victoire '+nm[ix],p:top};
+  else{
+    const cand=[{t:e.home+' ne perd pas',p:pH+pD},{t:e.away+' ne perd pas',p:pD+pA},ov>=.5?{t:'Plus de 2.5 buts',p:ov}:{t:'Moins de 2.5 buts',p:1-ov},bt>=.5?{t:'Les 2 équipes marquent',p:bt}:{t:'Au moins une équipe ne marque pas',p:1-bt}];
+    [[e.home,0,lh],[e.away,1,la]].forEach(([n,i,l])=>{
+      const c=line(ycM[i],2,6,.55),k=line(corM[i],4,11,.55),t=line(sotM[i],3,9,.55),g=line(l,2,4,.5);
+      if(c)cand.push({t:`${n} : ${c.k} cartons jaunes ou plus`,p:c.p});if(k)cand.push({t:`${n} : ${k.k} corners ou plus`,p:k.p});
+      if(t)cand.push({t:`${n} : ${t.k} tirs cadrés ou plus`,p:t.p});if(g)cand.push({t:`${n} marque ${g.k} buts ou plus`,p:g.p})});
+    const mn=(M,ls2)=>{let b=null;ls2.forEach(Lx=>{const po=ge(M,Math.floor(Lx)+1);if(!b||Math.abs(po-.5)<Math.abs(b.po-.5))b={L:Lx,po}});return b.po>=.5?{t:'Plus de '+b.L,p:b.po}:{t:'Moins de '+b.L,p:1-b.po}};
+    const tc=mn(corM[0]+corM[1],[7.5,8.5,9.5,10.5,11.5,12.5]),tk=mn(ycM[0]+ycM[1],[2.5,3.5,4.5,5.5,6.5]);
+    cand.push({t:tc.t+' corners dans le match',p:tc.p},{t:tk.t+' cartons jaunes dans le match',p:tk.p});
+    const ok=cand.filter(x=>x.p<=.88&&x.p>=.55),L=(ok.length?ok:cand).sort((a,b)=>b.p-a.p).slice(0,5);
+    let wv=rng()*L.reduce((a,x,i)=>a+5-i,0);pick1=L[0];for(let i=0;i<L.length;i++){wv-=5-i;if(wv<=0){pick1=L[i];break}}
+  }
+  return{pick1,score:[best[0],best[1]],pH,pD,pA,bt,ov,sot,cor,yc,red,lh,la,H,A,conf:top>.55?'Élevée':top>.42?'Moyenne':'Faible',pick:o==1?'victoire '+e.home:o==-1?'victoire '+e.away:'match nul'};
 }
 const pc=x=>Math.round(x*100)+'%';
 function duelHTML(e){
   const p=predict(e),frm=(T,n)=>T.n?`${T.n} matchs : ${T.gf.toFixed(1)} buts marqués / ${T.ga.toFixed(1)} encaissés`:'niveau estimé (peu de données récentes)';
   const row=(ic,l,a,b)=>`<div class="grid grid-cols-3 items-center text-center py-1.5 border-t border-white/5"><b class="font-display text-lg text-white">${a}</b><span class="text-[11px] text-slate-400">${ic} ${l}</span><b class="font-display text-lg text-white">${b}</b></div>`;
-  const lv=x=>x>=.7?['Très probable','#34d399']:x>=.55?['Probable','#22d3ee']:['Incertain','#fcd34d'];
-  const pickHTML=p.picks.map(x=>{const[l,c]=lv(x.p);return`<div class="flex items-center justify-between py-1.5 border-t border-white/5"><div><div class="text-[10px] uppercase text-slate-500 font-bold">${x.k}</div><div class="text-sm font-bold text-white">${x.t}</div></div><div class="text-right"><div class="font-display text-lg font-extrabold" style="color:${c}">${pc(x.p)}</div><div class="text-[10px] font-bold" style="color:${c}">${l}</div></div></div>`}).join('');
+  const lv=x=>x>=.7?['Très probable','#059669']:x>=.55?['Probable','#0e7490']:['Incertain','#b45309'];
+  const ball=()=>{let g='';for(let i=0;i<5;i++){const a=(i*72-90)*Math.PI/180,cx=130+Math.cos(a)*122,cy=130+Math.sin(a)*122,pts=[0,1,2,3,4].map(j=>{const b=a+Math.PI+j*2*Math.PI/5;return(cx+Math.cos(b)*40).toFixed(1)+','+(cy+Math.sin(b)*40).toFixed(1)}).join(' ');g+=`<polygon points="${pts}" fill="#0f172a"/>`}
+    return`<svg viewBox="0 0 260 260" class="absolute inset-0 w-full h-full"><defs><radialGradient id="bgb" cx="40%" cy="35%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cbd5e1"/></radialGradient><clipPath id="cpb"><circle cx="130" cy="130" r="126"/></clipPath></defs><circle cx="130" cy="130" r="126" fill="url(#bgb)"/><g clip-path="url(#cpb)">${g}</g><circle cx="130" cy="130" r="126" fill="none" stroke="#0f172a" stroke-width="3"/></svg>`};
+  const [lvl,lvc]=lv(p.pick1.p);
+  const rs=[];
+  if(e.sd)[[e.home,e.sd.h,e.r5&&e.r5.h],[e.away,e.sd.a,e.r5&&e.r5.a]].forEach(([n,t,r])=>{const f=(t.form||'').slice(-5),w=[...f].filter(c=>c=='W').length,l=[...f].filter(c=>c=='L').length;
+    rs.push(`${n} : ${f?`${w} victoire${w>1?'s':''} et ${l} défaite${l>1?'s':''} sur ses ${f.length} derniers matchs`:'forme inconnue'}${r&&r.gf!=null?` • ${r.gf.toFixed(1)} buts marqués / ${r.ga.toFixed(1)} encaissés par match`:''}`)});
+  else rs.push('Classement indisponible : niveau estimé des équipes');
+  const ballBlock=`<div class="flex flex-col items-center gap-2"><div class="relative" style="width:250px;height:250px">${ball()}<div class="absolute inset-0 flex flex-col items-center justify-center text-center" style="padding:0 62px;color:#0f172a"><div class="text-[10px] font-bold tracking-widest" style="color:#475569">PRONOSTIC</div><div class="font-display font-extrabold leading-tight my-1" style="font-size:${p.pick1.t.length>30?13:p.pick1.t.length>18?15:18}px">${p.pick1.t}</div><div class="font-display text-xl font-extrabold" style="color:${lvc}">${pc(p.pick1.p)}</div><div class="text-[10px] font-bold" style="color:${lvc}">${lvl}</div></div></div><div class="text-[11px] text-slate-400 leading-snug text-center">📈 ${rs.join('<br>📈 ')}</div></div>`;
   const info=e.sd?[[e.home,e.sd.h],[e.away,e.sd.a]].map(([n,t])=>`📊 ${n} : ${t.rank}e/${t.size} • ${t.pts} pts • forme ${t.form||'—'}`).join('<br>'):`📈 ${e.home} : ${frm(p.H)}<br>📈 ${e.away} : ${frm(p.A)}`;
-  return`<div class="mt-3 bg-slate-950/90 border border-cyan-400/25 rounded-2xl p-3.5 space-y-2.5">
+  return`<div class="mt-3 bg-slate-950/90 border border-cyan-400/25 rounded-2xl p-3.5 space-y-2.5">${ballBlock}
   <div class="text-center"><div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Score simulé</div>
   <div class="font-display text-4xl font-extrabold text-cyan-300">${p.score[0]} - ${p.score[1]}</div>
   <div class="text-xs text-amber-300 font-semibold">★ Scénario : ${p.pick} • Confiance ${p.conf}</div></div>
-  <div class="flex h-2 rounded-full overflow-hidden"><div style="width:${pc(p.pH)};background:#38bdf8"></div><div style="width:${pc(p.pD)};background:#64748b"></div><div style="width:${pc(p.pA)};background:#a78bfa"></div></div>
-  <div class="grid grid-cols-3 text-center text-[11px] font-bold"><span class="text-sky-300">1 • ${pc(p.pH)}</span><span class="text-slate-300">N • ${pc(p.pD)}</span><span class="text-violet-300">2 • ${pc(p.pA)}</span></div>
-  <div class="bg-slate-900/70 rounded-xl px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-amber-300 font-bold pb-1">🎯 Pronostics conseillés</div>${pickHTML}</div>
-  <div>${row('🎯','Tirs cadrés',p.sot[0],p.sot[1])}${row('🚩','Corners',p.cor[0],p.cor[1])}${row('🟨','Cartons jaunes',p.yc[0],p.yc[1])}</div>
-  <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
-   <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">+2.5 buts</div><b class="text-white">${pc(p.ov)}</b></div>
-   <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">Les 2 marquent</div><b class="text-white">${pc(p.bt)}</b></div>
-   <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">🟥 Rouge</div><b class="text-rose-300">${p.red}%</b></div></div>
-  <div class="text-[10px] text-slate-500 leading-snug">${info}<br>Le score est une simulation ; les pronostics conseillés suivent les probabilités. Estimations à titre indicatif, aucun résultat n'est garanti. Joue avec modération.<br>${e.sd?'✅ Classement et résultats réels (API-Football) • cartons, tirs et corners estimés':'⚠️ Estimation (données indisponibles : '+(e.err||'relais non configuré')+')'}</div></div>`;
+  <div class="text-[10px] text-slate-500 leading-snug">Le score est une simulation ; le pronostic suit les probabilités. Estimations à titre indicatif, aucun résultat n'est garanti. Joue avec modération.<br>${e.sd?'✅ Classement et résultats réels (API-Football) • cartons, tirs et corners estimés':'⚠️ Estimation (données indisponibles : '+(e.err||'relais non configuré')+')'}</div></div>`;
 }
 
 let lastCall=0;
@@ -226,12 +239,52 @@ async function standings(id,se){
     const v={T,lg:{h:hg/hp,a:ag/ap}};ls.set(k,{day,v});return v})();
   try{return await S.sdp[id]}catch(x){delete S.sdp[id];throw x}
 }
-async function loadStats(e){
-  if(!RELAY||e.sd||!e.leagueId)return;
-  try{const d=await standings(e.leagueId,e.season),h=d.T[e.homeId],a=d.T[e.awayId];
-    if(!h||!a)throw new Error('équipes absentes du classement');e.sd={h,a,lg:d.lg};e.err=null}
-  catch(x){e.err=x.message}
+const num=v=>{v=parseFloat(v);return isFinite(v)?v:null};
+const sumC=o=>Object.values(o||{}).reduce((a,x)=>a+((x&&x.total)||0),0);
+async function recent(e){ // 5 derniers matchs de chaque équipe (buts, forme) + cartons de la saison
+  const k='lp_pr_'+e.id,day=iso(new Date()),c=ls.get(k,null);if(c&&c.day===day){e.r5=c.v;return}
+  const t=(await api('/predictions?fixture='+e.id))[0].teams;
+  const mk=x=>{const l=x.last_5||{},g=l.goals||{},L=x.league||{},n=L.fixtures&&L.fixtures.played&&L.fixtures.played.total;
+    return{n:l.played||0,gf:num(g.for&&g.for.average),ga:num(g.against&&g.against.average),form:num(l.form),y:n?sumC(L.cards&&L.cards.yellow)/n:null}};
+  e.r5={h:mk(t.home),a:mk(t.away)};ls.set(k,{day,v:e.r5});
 }
+async function loadStats(e){
+  if(!RELAY||!e.leagueId)return;
+  if(!e.sd){try{const d=await standings(e.leagueId,e.season),h=d.T[e.homeId],a=d.T[e.awayId];
+    if(!h||!a)throw new Error('équipes absentes du classement');e.sd={h,a,lg:d.lg};e.err=null}catch(x){e.err=x.message}}
+  if(e.sd&&!e.r5&&!e.rtried){e.rtried=1;try{await recent(e)}catch(x){e.rerr=x.message}}
+}
+
+// ---------- COUPON COTE 20 ----------
+const upc=e=>!e.status||['NS','TBD'].includes(e.status);
+function legOf(e){const p=predict(e),o=[{t:'Victoire '+e.home,p:p.pH},{t:'Victoire '+e.away,p:p.pA},{t:e.home+' ne perd pas',p:p.pH+p.pD},{t:e.away+' ne perd pas',p:p.pD+p.pA},{t:'Plus de 2.5 buts',p:p.ov},{t:'Moins de 2.5 buts',p:1-p.ov}].filter(x=>x.p>=.55&&x.p<=.8).sort((a,b)=>b.p-a.p)[0];
+  return o?{e,t:o.t,p:o.p,od:Math.max(1.05,Math.round(93/o.p)/100)}:null}
+function pickCoupon(pool,seed,target=20){
+  const rg=R32(seed*7919+13);pool.forEach(l=>l.s=-Math.abs(l.od-1.65)+(rg()-.5)*.3);pool=[...pool].sort((a,b)=>b.s-a.s);
+  let tot=1,legs=[];
+  for(const l of pool){if(legs.length>=12||tot>=target*.9)break;legs.push(l);tot*=l.od}
+  if(legs.length>1&&tot>target*1.12){const last=legs.pop();tot/=last.od;const need=target/tot;
+    const best=pool.filter(x=>!legs.includes(x)).sort((a,b)=>Math.abs(a.od-need)-Math.abs(b.od-need))[0];if(best){legs.push(best);tot*=best.od}}
+  return{legs,tot,prob:legs.reduce((a,l)=>a*l.p,1)};
+}
+async function buildCoupon(){
+  const box=$('coupon');box.innerHTML='<div class="bg-slate-900/85 border border-amber-400/30 rounded-2xl p-4 text-sm text-amber-200">⏳ Analyse des classements et des matchs du jour...</div>';
+  const up=S.events.filter(upc);
+  if(RELAY){const by={};up.filter(e=>e.leagueId&&lgOf(e.country)).forEach(e=>(by[e.leagueId]=by[e.leagueId]||[]).push(e));
+    for(const id of Object.keys(by).sort((a,b)=>by[b].length-by[a].length).slice(0,4)){
+      try{const d=await standings(id,by[id][0].season);by[id].forEach(e=>{const h=d.T[e.homeId],a=d.T[e.awayId];if(h&&a&&!e.sd)e.sd={h,a,lg:d.lg}})}catch(x){}}}
+  let pool=up.filter(e=>e.sd).map(legOf).filter(Boolean);
+  if(pool.length<6)pool=up.filter(e=>lgOf(e.country)).map(legOf).filter(Boolean);
+  S.cseed=(S.cseed||0)+1;const c=pickCoupon(pool,S.cseed);
+  if(c.legs.length<2){box.innerHTML='<div class="bg-slate-900/85 border border-white/10 rounded-2xl p-4 text-sm text-slate-300">Pas assez de matchs à venir aujourd\'hui pour composer un coupon.</div>';return}
+  box.innerHTML=`<div class="bg-slate-900/90 border border-amber-400/40 rounded-3xl p-4 space-y-2.5">
+   <div class="flex items-center justify-between"><div class="font-display text-lg font-extrabold text-amber-300">🎫 Coupon cote ${Math.round(c.tot)}</div><button data-cp="close" class="text-xs text-slate-400">Fermer ✕</button></div>
+   ${c.legs.map(l=>`<div class="bg-slate-950/80 rounded-xl p-3 flex items-center justify-between gap-3"><div class="min-w-0"><div class="text-[10px] text-slate-500 truncate">${l.e.league} • ${l.e.time||''}</div><div class="text-xs text-slate-300 truncate">${l.e.home} vs ${l.e.away}</div><div class="text-sm font-bold text-white">${l.t}</div></div><div class="font-display text-lg font-extrabold text-amber-300 shrink-0">${l.od.toFixed(2)}</div></div>`).join('')}
+   <div class="flex items-center justify-between bg-amber-400/10 border border-amber-400/30 rounded-xl p-3"><div><div class="text-[10px] text-slate-400 uppercase font-bold">Cote totale estimée</div><div class="font-display text-2xl font-extrabold text-amber-300">${c.tot.toFixed(2)}</div></div><div class="text-right"><div class="text-[10px] text-slate-400 uppercase font-bold">Chance de réussite</div><div class="font-display text-2xl font-extrabold text-white">${(c.prob*100).toFixed(1)}%</div></div></div>
+   <button data-cp="again" class="w-full py-2.5 rounded-xl border border-amber-400/40 text-amber-300 text-sm font-bold">🔄 Proposer un autre coupon</button>
+   <div class="text-[10px] text-slate-500 leading-snug">Cotes estimées par le modèle : les cotes réelles des bookmakers sont différentes. Un coupon à cote 20 est risqué : il réussit rarement. Aucun résultat n'est garanti. Réservé aux +18 ans, joue avec modération.</div></div>`;
+}
+$('couponBtn').onclick=buildCoupon;
 
 // ---------- AFFICHAGE ----------
 function render(){
@@ -252,6 +305,7 @@ function render(){
   if(shown.length>S.lim)$('list').insertAdjacentHTML('beforeend',`<button data-more class="w-full py-3 rounded-2xl border border-cyan-400/40 text-cyan-300 text-sm font-bold">Afficher plus (${shown.length-S.lim})</button>`);
 }
 document.addEventListener('click',ev=>{
+  const cp=ev.target.closest('[data-cp]');if(cp){if(cp.dataset.cp==='close')$('coupon').innerHTML='';else buildCoupon();return}
   const c=ev.target.closest('[data-c]');if(c){S.country=c.dataset.c;S.lim=40;return render()}
   if(ev.target.closest('[data-more]')){S.lim+=40;return render()}
   const b=ev.target.closest('[data-d]');if(!b)return;
