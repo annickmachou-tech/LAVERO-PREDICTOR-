@@ -161,7 +161,7 @@ function predict(e){
     if(i>j)pH+=p;else if(i==j)pD+=p;else pA+=p;if(i&&j)bt+=p;if(i+j>2)ov+=p}
   const s=pH+pD+pA;pH/=s;pD/=s;pA/=s;bt/=s;ov/=s;
   // le scénario est tiré selon les probabilités : victoire domicile, nul ou victoire extérieur, avec tous les scores possibles
-  const w=[pH,pD,pA].map(x=>Math.pow(x,1.15)),ws=w[0]+w[1]+w[2],u=rng()*ws,o=u<w[0]?1:u<w[0]+w[1]?0:-1;
+  const w=[pH,pD,pA].map(x=>Math.pow(x,1.8)),ws=w[0]+w[1]+w[2],u=rng()*ws,o=u<w[0]?1:u<w[0]+w[1]?0:-1;
   const cs=cells.filter(c=>Math.sign(c[0]-c[1])==o),tw=cs.reduce((a,c)=>a+Math.pow(c[2],1.2),0);
   let v=rng()*tw,best=cs[0];for(const c of cs){v-=Math.pow(c[2],1.2);if(v<=0){best=c;break}}
   const cb=CARDS[(lgOf(e.country)||[])[1]]||4.2,close=1-Math.abs(pH-pA),diff=lh-la;
@@ -169,25 +169,36 @@ function predict(e){
   const ycM=[cb/2*(1+.22*(la-lh)+.1*close),cb/2*(1+.22*(lh-la)+.1*close)];
   const sot=sotM.map((m,i)=>Math.max(1,best[i],pk(clamp(m,1,9),rng()))),cor=corM.map(m=>pk(clamp(m,2,10),rng())),yc=ycM.map(m=>pk(clamp(m,.6,4.5),rng()));
   const red=Math.round(clamp(5+close*6+(cb-4)*2,4,18)),top=Math.max(pH,pD,pA);
-  return{score:[best[0],best[1]],pH,pD,pA,bt,ov,sot,cor,yc,red,lh,la,H,A,conf:top>.55?'Élevée':top>.42?'Moyenne':'Faible',pick:o==1?'victoire '+e.home:o==-1?'victoire '+e.away:'match nul'};
+  // ---- pronostics conseillés (suivent les probabilités, pas la simulation du score) ----
+  const pr=f=>cells.reduce((a,c)=>a+(f(c)?c[2]:0),0)/s,o15=pr(c=>c[0]+c[1]>1),u35=pr(c=>c[0]+c[1]<4);
+  const main=(M,lines)=>{let b=null;lines.forEach(L=>{let c=0,pp=Math.exp(-M);for(let k=0;k<=Math.floor(L);k++){if(k)pp*=M/k;c+=pp}const po=1-c;if(!b||Math.abs(po-.5)<Math.abs(b.po-.5))b={L,po}});return b.po>=.5?{t:'Plus de '+b.L,p:b.po}:{t:'Moins de '+b.L,p:1-b.po}};
+  const nm=[e.home,'Match nul',e.away],ix=[pH,pD,pA].indexOf(top);
+  const safe=[[pH+pD,e.home+' ne perd pas'],[pD+pA,e.away+' ne perd pas'],[o15,'Plus de 1.5 buts'],[u35,'Moins de 3.5 buts']].sort((a,b)=>b[0]-a[0])[0];
+  const gl=[[ov,'Plus de 2.5 buts'],[1-ov,'Moins de 2.5 buts'],[bt,'Les 2 équipes marquent'],[1-bt,'Au moins une équipe ne marque pas']].sort((a,b)=>b[0]-a[0])[0];
+  const cr=main(corM[0]+corM[1],[7.5,8.5,9.5,10.5,11.5,12.5]),cd=main(ycM[0]+ycM[1],[2.5,3.5,4.5,5.5,6.5]);
+  const picks=[{k:'Pronostic principal',t:ix==1?'Match nul':'Victoire '+nm[ix],p:top},{k:'Option plus sûre',t:safe[1],p:safe[0]},{k:'Buts',t:gl[1],p:gl[0]},{k:'Corners',t:cr.t+' corners',p:cr.p},{k:'Cartons jaunes',t:cd.t+' cartons',p:cd.p}];
+  return{picks,score:[best[0],best[1]],pH,pD,pA,bt,ov,sot,cor,yc,red,lh,la,H,A,conf:top>.55?'Élevée':top>.42?'Moyenne':'Faible',pick:o==1?'victoire '+e.home:o==-1?'victoire '+e.away:'match nul'};
 }
 const pc=x=>Math.round(x*100)+'%';
 function duelHTML(e){
   const p=predict(e),frm=(T,n)=>T.n?`${T.n} matchs : ${T.gf.toFixed(1)} buts marqués / ${T.ga.toFixed(1)} encaissés`:'niveau estimé (peu de données récentes)';
   const row=(ic,l,a,b)=>`<div class="grid grid-cols-3 items-center text-center py-1.5 border-t border-white/5"><b class="font-display text-lg text-white">${a}</b><span class="text-[11px] text-slate-400">${ic} ${l}</span><b class="font-display text-lg text-white">${b}</b></div>`;
+  const lv=x=>x>=.7?['Très probable','#34d399']:x>=.55?['Probable','#22d3ee']:['Incertain','#fcd34d'];
+  const pickHTML=p.picks.map(x=>{const[l,c]=lv(x.p);return`<div class="flex items-center justify-between py-1.5 border-t border-white/5"><div><div class="text-[10px] uppercase text-slate-500 font-bold">${x.k}</div><div class="text-sm font-bold text-white">${x.t}</div></div><div class="text-right"><div class="font-display text-lg font-extrabold" style="color:${c}">${pc(x.p)}</div><div class="text-[10px] font-bold" style="color:${c}">${l}</div></div></div>`}).join('');
   const info=e.sd?[[e.home,e.sd.h],[e.away,e.sd.a]].map(([n,t])=>`📊 ${n} : ${t.rank}e/${t.size} • ${t.pts} pts • forme ${t.form||'—'}`).join('<br>'):`📈 ${e.home} : ${frm(p.H)}<br>📈 ${e.away} : ${frm(p.A)}`;
   return`<div class="mt-3 bg-slate-950/90 border border-cyan-400/25 rounded-2xl p-3.5 space-y-2.5">
-  <div class="text-center"><div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Score prédit</div>
+  <div class="text-center"><div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Score simulé</div>
   <div class="font-display text-4xl font-extrabold text-cyan-300">${p.score[0]} - ${p.score[1]}</div>
   <div class="text-xs text-amber-300 font-semibold">★ Scénario : ${p.pick} • Confiance ${p.conf}</div></div>
   <div class="flex h-2 rounded-full overflow-hidden"><div style="width:${pc(p.pH)};background:#38bdf8"></div><div style="width:${pc(p.pD)};background:#64748b"></div><div style="width:${pc(p.pA)};background:#a78bfa"></div></div>
   <div class="grid grid-cols-3 text-center text-[11px] font-bold"><span class="text-sky-300">1 • ${pc(p.pH)}</span><span class="text-slate-300">N • ${pc(p.pD)}</span><span class="text-violet-300">2 • ${pc(p.pA)}</span></div>
+  <div class="bg-slate-900/70 rounded-xl px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-amber-300 font-bold pb-1">🎯 Pronostics conseillés</div>${pickHTML}</div>
   <div>${row('🎯','Tirs cadrés',p.sot[0],p.sot[1])}${row('🚩','Corners',p.cor[0],p.cor[1])}${row('🟨','Cartons jaunes',p.yc[0],p.yc[1])}</div>
   <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
    <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">+2.5 buts</div><b class="text-white">${pc(p.ov)}</b></div>
    <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">Les 2 marquent</div><b class="text-white">${pc(p.bt)}</b></div>
    <div class="bg-slate-900 rounded-xl p-2"><div class="text-slate-400">🟥 Rouge</div><b class="text-rose-300">${p.red}%</b></div></div>
-  <div class="text-[10px] text-slate-500 leading-snug">${info}<br>Prédiction statistique (modèle de Poisson), à titre indicatif.<br>${e.sd?'✅ Classement et résultats réels (API-Football) • cartons, tirs et corners estimés':'⚠️ Estimation (données indisponibles : '+(e.err||'relais non configuré')+')'}</div></div>`;
+  <div class="text-[10px] text-slate-500 leading-snug">${info}<br>Le score est une simulation ; les pronostics conseillés suivent les probabilités. Estimations à titre indicatif, aucun résultat n'est garanti. Joue avec modération.<br>${e.sd?'✅ Classement et résultats réels (API-Football) • cartons, tirs et corners estimés':'⚠️ Estimation (données indisponibles : '+(e.err||'relais non configuré')+')'}</div></div>`;
 }
 
 let lastCall=0;
