@@ -33,7 +33,14 @@ body{font-family:'Space Grotesk',sans-serif;background:radial-gradient(circle at
 </header>
 <main class="max-w-3xl mx-auto px-4 space-y-3">
   <div id="coupon"></div>
+  <!-- Publicité Adsterra (Native Banner) -->
+  <div class="text-center">
+    <div class="text-[10px] uppercase tracking-wider text-slate-600 mb-1">Publicité</div>
+    <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/040ff837e01b6f86829e98c07c4c19e2"></script>
+<div id="container-040ff837e01b6f86829e98c07c4c19e2"></div>
+  </div>
   <div id="status" class="text-xs text-slate-400"></div>
+  <div class="adslot flex justify-center"></div>
   <div id="list" class="space-y-3"></div>
 </main>
 <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-cyan-400/40 px-4 py-2 rounded-2xl text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-opacity"></div>
@@ -256,15 +263,24 @@ async function loadStats(e){
   if(e.sd&&!e.r5&&!e.rtried){e.rtried=1;try{await recent(e)}catch(x){e.rerr=x.message}}
 }
 
+const AD_CODE=''; // ← colle ici le code BANNIÈRE (320x50 ou natif) fourni par ton réseau de publicité
+function mountAds(){if(!AD_CODE)return;document.querySelectorAll('.adslot').forEach(el=>{if(el.dataset.m)return;el.dataset.m=1;try{el.appendChild(document.createRange().createContextualFragment(AD_CODE))}catch(e){}})}
 // ---------- DIVISIONS (1re division → dernière division) ----------
 const IDT={39:1,40:2,41:3,42:4,43:5,140:1,141:2,435:3,436:3,135:1,136:2,138:3,78:1,79:2,80:3,61:1,62:2,63:3,88:1,89:2,94:1,95:2,144:1,145:2,203:1,204:2,71:1,72:2,75:3,76:4,179:1,180:2,183:3,184:4};
-const TL={1:'1re division',2:'2e division',3:'3e division',4:'4e division',5:'5e division',60:'Coupes et compétitions',90:'Jeunes • Féminines • Réserves'};
+const TL={1:'1re division',2:'2e division',3:'3e division',4:'4e division',5:'5e division',6:'6e division',7:'7e division',60:'Coupes et compétitions',90:'Jeunes • Féminines • Réserves'};
 const TC=[['ALL','Toutes divisions'],['1','1re division'],['2','2e division'],['3','3e et +'],['C','Coupes'],['Y','Jeunes / Fém.']];
 function tierOf(name,id){
   if(IDT[id])return IDT[id];
   const n=nrm(name);
   if(/\bu ?\d\d\b|women|feminin|femenin|femminile|frauen|youth|junior|reserve|primavera|academy|premier league 2/.test(n))return 90;
   if(/cup|copa|coupe|pokal|trophy|supercup|supercopa|supercoppa|coppa|taca|beker|friendl|amical|champions league|europa|conference|libertadores|sudamericana|qualif|nations|world/.test(n))return 60;
+  if(/bezirksliga|kreisliga|kreisklasse|stadtliga/.test(n))return 7;
+  if(/landesliga|verbandsliga|national league (north|south)/.test(n))return 6;
+  if(/oberliga|national 3|tercera federacion/.test(n))return 5;
+  if(/second amateur|2nd amateur/.test(n))return 4;
+  if(/first amateur|amateur division 1/.test(n))return 3;
+  if(/oberliga|landesliga|verbandsliga|kreisliga|bezirksliga|provincial|promotion|distrital|prefecture|district|regional league|division 5|5th/.test(n))return 5;
+  if(/amateur/.test(n))return 3;
   if(/league two|serie d|regionalliga|segunda rfef|national 2|liga 4|fourth|4th|division 4|quarta/.test(n))return 4;
   if(/league one|serie c|3 liga|primera rfef|national$|national 1|liga 3|third|3rd|division 3|tercera|terza|liga iii/.test(n))return 3;
   if(/championship|segunda|2 bundesliga|ligue 2|serie b|eerste divisie|challenger|1 lig|2 liga|liga 2|league 2|division 2|second|2nd|liga ii|superettan|obos|1st division|primera b|liga portugal 2|fnl/.test(n))return 2;
@@ -320,12 +336,13 @@ function render(){
   const today=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   $('status').innerHTML=`📅 ${today} • <b class="text-slate-200">${shown.length}</b> match${shown.length>1?'s':''}`+(S.sim?' • <span class="text-amber-300">mode simulation (hors-ligne)</span>':'');
   let lastK='';
-  $('list').innerHTML=shown.length?shown.slice(0,S.lim).map(e=>{const i=S.events.indexOf(e),key=T(e)+'|'+e.country+'|'+e.league,l0=lgOf(e.country),
-    hd=key!==lastK?(lastK=key,`<div class="pt-3 flex items-center justify-between gap-2"><span class="text-xs font-bold text-cyan-300 truncate">${l0?l0[0]:'🌍'} ${l0?l0[1]:e.country} • ${e.league}</span><span class="shrink-0 px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-slate-200">${TL[T(e)]}</span></div>`):'';return hd+`<div class="bg-slate-900/85 border border-white/10 rounded-2xl p-3.5" id="m${i}">
+  $('list').innerHTML=shown.length?shown.slice(0,S.lim).map((e,k)=>{const i=S.events.indexOf(e),key=T(e)+'|'+e.country+'|'+e.league,l0=lgOf(e.country),
+    hd=key!==lastK?(lastK=key,`<div class="pt-3 flex items-center justify-between gap-2"><span class="text-xs font-bold text-cyan-300 truncate">${l0?l0[0]:'🌍'} ${l0?l0[1]:e.country} • ${e.league}</span><span class="shrink-0 px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-slate-200">${TL[T(e)]}</span></div>`):'';return hd+(k%8==7?'<div class="adslot flex justify-center my-1"></div>':'')+`<div class="bg-slate-900/85 border border-white/10 rounded-2xl p-3.5" id="m${i}">
    <div class="flex justify-between text-[11px] text-slate-400 font-semibold"><span class="truncate">${(lgOf(e.country)||['🌍'])[0]} ${e.league}</span><span class="text-cyan-300">${['FT','AET','PEN'].includes(e.status)?`${e.hs}-${e.as} • Terminé`:e.time||''}</span></div>
    <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 mt-2"><b class="text-sm text-right">${e.home}</b><span class="font-display italic text-cyan-300 text-xs">VS</span><b class="text-sm">${e.away}</b></div>
    <button data-d="${i}" class="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 text-slate-950 font-display font-extrabold text-sm active:scale-95">⚔️ Duel</button>
    <div class="duel"></div></div>`}).join(''):'<div class="text-center py-10 text-slate-500 text-sm border border-dashed border-white/10 rounded-2xl">Aucun match trouvé.</div>';
+  mountAds();
   if(shown.length>S.lim)$('list').insertAdjacentHTML('beforeend',`<button data-more class="w-full py-3 rounded-2xl border border-cyan-400/40 text-cyan-300 text-sm font-bold">Afficher plus (${shown.length-S.lim})</button>`);
 }
 document.addEventListener('click',ev=>{
@@ -362,6 +379,6 @@ setInterval(()=>{if(ls.get('lp_cache',{}).day!==iso(new Date()))load(false)},600
 (function(){const el=$('visits'),k='lp_visits',n=(+localStorage.getItem(k)||0)+1;try{localStorage.setItem(k,n)}catch(e){}el.textContent=n;
 fetch('https://api.counterapi.dev/v1/lavero_predictor_annickmachou/visits/up').then(r=>r.ok?r.json():null).then(d=>{if(d&&typeof d.count==='number')el.textContent=d.count}).catch(()=>{})})();
 </script>
-<script data-cfasync="false" src="https://bauval.org/14/f358392e28de221b1f78716e59fc0d84"></script>
+
 </body>
 </html>
