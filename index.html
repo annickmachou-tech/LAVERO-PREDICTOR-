@@ -200,7 +200,17 @@ function predict(e){
     const ok=cand.filter(x=>x.p<=.88&&x.p>=.55),L=(ok.length?ok:cand).sort((a,b)=>b.p-a.p).slice(0,5);
     let wv=rng()*L.reduce((a,x,i)=>a+5-i,0);pick1=L[0];for(let i=0;i<L.length;i++){wv-=5-i;if(wv<=0){pick1=L[i];break}}
   }
-  return{pick1,score:[best[0],best[1]],pH,pD,pA,bt,ov,sot,cor,yc,red,lh,la,H,A,conf:top>.55?'Élevée':top>.42?'Moyenne':'Faible',pick:o==1?'victoire '+e.home:o==-1?'victoire '+e.away:'match nul'};
+  const MK=[],ad=(f,t,pp,weak)=>MK.push({f,t,p:weak?.5+(pp-.5)*.8:pp}),pq=fn=>cells.reduce((a,c)=>a+(fn(c)?c[2]:0),0)/s;
+  ad('Résultat','Victoire '+e.home,pH);ad('Résultat','Victoire '+e.away,pA);
+  ad('Double chance',e.home+' ne perd pas',pH+pD);ad('Double chance',e.away+' ne perd pas',pD+pA);
+  [1.5,2.5,3.5].forEach(L=>{const po=pq(c=>c[0]+c[1]>L);ad('Buts','Plus de '+L+' buts',po);ad('Buts','Moins de '+L+' buts',1-po)});
+  ad('BTTS','Les 2 équipes marquent (BTTS)',bt);ad('BTTS','Les 2 équipes ne marquent pas',1-bt);
+  const cT=corM[0]+corM[1],sT=sotM[0]+sotM[1],yT=ycM[0]+ycM[1];
+  [8.5,9.5,10.5].forEach(L=>{const po=ge(cT,Math.floor(L)+1);ad('Corners','Plus de '+L+' corners',po,1);ad('Corners','Moins de '+L+' corners',1-po,1)});
+  [6.5,7.5,8.5].forEach(L=>{const po=ge(sT,Math.floor(L)+1);ad('Tirs cadrés','Plus de '+L+' tirs cadrés',po,1);ad('Tirs cadrés','Moins de '+L+' tirs cadrés',1-po,1)});
+  [3.5,4.5].forEach(L=>{const po=ge(yT,Math.floor(L)+1);ad('Cartons','Plus de '+L+' cartons jaunes',po,1);ad('Cartons','Moins de '+L+' cartons jaunes',1-po,1)});
+  [[e.home,0],[e.away,1]].forEach(([n,i])=>{ad('Corners équipe',n+' : plus de 4.5 corners',ge(corM[i],5),1);ad('Tirs équipe',n+' : plus de 3.5 tirs cadrés',ge(sotM[i],4),1);ad('Cartons équipe',n+' : plus de 1.5 cartons jaunes',ge(ycM[i],2),1)});
+  return{markets:MK,pick1,score:[best[0],best[1]],pH,pD,pA,bt,ov,sot,cor,yc,red,lh,la,H,A,conf:top>.55?'Élevée':top>.42?'Moyenne':'Faible',pick:o==1?'victoire '+e.home:o==-1?'victoire '+e.away:'match nul'};
 }
 const pc=x=>Math.round(x*100)+'%';
 function duelHTML(e){
@@ -298,6 +308,21 @@ const PAY_URL='';             // ← lien de paiement (Wave, Orange Money, PayPa
 const PRICE_TXT='300 FCFA';   // ← prix du Pass du jour (à modifier si besoin)
 const PAY_NUMS=[['Wave','0797525324'],['Moov Money','0140917468']]; // numéros de paiement
 const WA_NUM='2250797525324'; // WhatsApp du service (+225 07 97 52 53 24)
+const BIG1=[39,140,135,78,61,2,3,848],BIG2=[88,94,144,203,71,128,40,141,136,79,62,179,307,253,262,45,143,137,81,66];
+function bigScore(e){const id=e.leagueId;if(BIG1.includes(id))return 3;if(BIG2.includes(id))return 2;
+  if(!id){const n=nrm(e.league),c=nrm(e.country);if(['england','spain','italy','germany','france'].includes(c)&&/premier league|la liga|serie a|bundesliga|ligue 1/.test(n))return 3}return 0}
+function bigPool(up){let b=up.filter(e=>bigScore(e)>=2);if(b.length<4)b=up.filter(e=>T(e)<=2&&lgOf(e.country));return b}
+function buildVar(cands,seed,target,pref,minP,maxP){
+  const rg=R32(seed*53+11),used=new Set(),fam={};let tot=1,legs=[];
+  const od=p=>Math.max(1.05,Math.round(93/p)/100);
+  const best=()=>{let b=null;for(const c of cands){if(used.has(c.e.id))continue;for(const m of c.mk){if(m.p<minP||m.p>maxP)continue;const o=od(m.p),
+    sc=(pref?-Math.abs(o-pref):m.p)-.12*(fam[m.f]||0)+(rg()-.5)*.1+(c.e.sd?.04:0)+(c.big?.05:0);if(!b||sc>b.s)b={s:sc,e:c.e,t:m.t,f:m.f,p:m.p,od:o}}}return b};
+  while(legs.length<12&&tot<target*.9){const b=best();if(!b)break;legs.push(b);used.add(b.e.id);fam[b.f]=(fam[b.f]||0)+1;tot*=b.od}
+  if(legs.length>2&&tot>target*1.12){const last=legs.pop();used.delete(last.e.id);tot/=last.od;const need=target/tot;let bb=null;
+    for(const c of cands){if(used.has(c.e.id))continue;for(const m of c.mk){if(m.p<minP||m.p>maxP)continue;const o=od(m.p),d=Math.abs(o-need);if(!bb||d<bb.d)bb={d,e:c.e,t:m.t,f:m.f,p:m.p,od:o}}}
+    if(bb){legs.push(bb);tot*=bb.od}}
+  return{legs,tot,prob:legs.reduce((a,l)=>a*l.p,1)};
+}
 const upc=e=>!e.status||['NS','TBD'].includes(e.status);
 function legOf(e,max=.8){const p=predict(e),o=[{t:'Victoire '+e.home,p:p.pH},{t:'Victoire '+e.away,p:p.pA},{t:e.home+' ne perd pas',p:p.pH+p.pD},{t:e.away+' ne perd pas',p:p.pD+p.pA},{t:'Plus de 2.5 buts',p:p.ov},{t:'Moins de 2.5 buts',p:1-p.ov}].filter(x=>x.p>=.55&&x.p<=max).sort((a,b)=>b.p-a.p)[0];
   return o?{e,t:o.t,p:o.p,od:Math.max(1.05,Math.round(93/o.p)/100)}:null}
@@ -316,7 +341,7 @@ const cbox=h=>{$('coupon').innerHTML=h};
 const loadBox=t=>cbox(`<div class="bg-slate-900/85 border border-amber-400/30 rounded-2xl p-4 text-sm text-amber-200">${t}</div>`);
 async function prepSD(up,max=4){
   if(!RELAY)return;const by={};up.filter(e=>e.leagueId&&lgOf(e.country)).forEach(e=>(by[e.leagueId]=by[e.leagueId]||[]).push(e));
-  for(const id of Object.keys(by).sort((a,b)=>T(by[a][0])-T(by[b][0])||by[b].length-by[a].length).slice(0,max)){
+  for(const id of Object.keys(by).sort((a,b)=>bigScore(by[b][0])-bigScore(by[a][0])||T(by[a][0])-T(by[b][0])||by[b].length-by[a].length).slice(0,max)){
     try{const d=await standings(id,by[id][0].season);by[id].forEach(e=>{const h=d.T[e.homeId],a=d.T[e.awayId];if(h&&a&&!e.sd)e.sd={h,a,lg:d.lg}})}catch(x){}}
 }
 function pickSafe(pool,seed,target=5){
@@ -332,31 +357,31 @@ function couponHTML(c,title,why){
    ${c.legs.map(l=>`<div class="bg-slate-950/80 rounded-xl p-3 flex items-center justify-between gap-3"><div class="min-w-0"><div class="text-[10px] text-slate-500 truncate">${l.e.league} • ${l.e.time||''}</div><div class="text-xs text-slate-300 truncate">${l.e.home} vs ${l.e.away}</div><div class="text-sm font-bold text-white">${l.t}</div>${why&&l.e.sd?`<div class="text-[10px] text-slate-500 mt-0.5">5 derniers : ${l.e.home} ${wl(l.e.sd.h)} • ${l.e.away} ${wl(l.e.sd.a)}</div>`:''}</div><div class="font-display text-lg font-extrabold text-amber-300 shrink-0">${l.od.toFixed(2)}</div></div>`).join('')}
    <div class="flex items-center justify-between bg-amber-400/10 border border-amber-400/30 rounded-xl p-3"><div><div class="text-[10px] text-slate-400 uppercase font-bold">Cote totale estimée</div><div class="font-display text-2xl font-extrabold text-amber-300">${c.tot.toFixed(2)}</div></div><div class="text-right"><div class="text-[10px] text-slate-400 uppercase font-bold">Chance de réussite</div><div class="font-display text-2xl font-extrabold text-white">${(c.prob*100).toFixed(1)}%</div></div></div>
    ${why?'':`<button data-cp="again" class="w-full py-2.5 rounded-xl border border-amber-400/40 text-amber-300 text-sm font-bold">${hasPass()?'🔄 Proposer un autre coupon':'🔒 Autre coupon (Pass du jour)'}</button>`}
-   <div class="text-[10px] text-slate-500 leading-snug">Cotes estimées par le modèle : les cotes réelles des bookmakers sont différentes. Aucun résultat ni gain n'est garanti : un coupon peut perdre. Réservé aux +18 ans, joue avec modération.</div></div>`;
+   <div class="text-[10px] text-slate-500 leading-snug">Cotes estimées par le modèle : les cotes réelles des bookmakers sont différentes. Corners, tirs cadrés et cartons sont des estimations moins fiables que les buts et les résultats. Aucun résultat ni gain n'est garanti : un coupon peut perdre. Réservé aux +18 ans, joue avec modération.</div></div>`;
 }
 const offerHTML=()=>`<div class="bg-slate-900/90 border border-violet-400/40 rounded-3xl p-4 space-y-2 mt-3"><div class="font-display text-base font-extrabold text-violet-300">🔒 Coupon cote 5 • Analyse approfondie</div><div class="text-xs text-slate-300 leading-snug">Moins risqué qu'un coupon cote 20 : moins de matchs, choisis parmi les plus probables, avec la forme des 5 derniers matchs de chaque équipe. Aucun gain n'est garanti.</div><button data-cp="${hasPass()?'p5':'pay'}" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 text-white font-display font-extrabold text-sm">${hasPass()?'Voir mon coupon cote 5':'Débloquer • '+PRICE_TXT}</button></div>`;
 async function buildCoupon(){
   if(freeUsed()>=1&&!hasPass()){showPay('Ton coupon gratuit du jour est déjà utilisé.');return}
-  loadBox('⏳ Analyse des classements et des matchs du jour...');
-  const up=S.events.filter(upc).filter(e=>T(e)<=3);await prepSD(up);
-  let pool=up.filter(e=>e.sd).map(l=>legOf(l)).filter(Boolean);
-  if(pool.length<6)pool=up.filter(e=>lgOf(e.country)).map(l=>legOf(l)).filter(Boolean);
-  S.cseed=(S.cseed||0)+1;const c=pickCoupon(pool,S.cseed);
+  loadBox('⏳ Analyse des grands championnats du jour...');
+  const up=bigPool(S.events.filter(upc));await prepSD(up,4);
+  const cands=up.map(e=>({e,mk:predict(e).markets,big:bigScore(e)>=3}));
+  S.cseed=(S.cseed||0)+1;const c=buildVar(cands,S.cseed,20,1.65,.52,.8);
   if(c.legs.length<2){cbox('<div class="bg-slate-900/85 border border-white/10 rounded-2xl p-4 text-sm text-slate-300">Pas assez de matchs à venir aujourd\'hui pour composer un coupon.</div>');return}
   if(!hasPass())ls.set('lp_free',{day:today(),n:freeUsed()+1});
   cbox(couponHTML(c,'Coupon cote '+Math.round(c.tot),false)+offerHTML());
 }
 async function buildPremium(){
   if(!hasPass()){showPay();return}
-  loadBox('⏳ Analyse approfondie : classements des 1res et 2es divisions...');
-  const up=S.events.filter(upc).filter(e=>T(e)<=2);await prepSD(up,5);
-  const cands=up.map(e=>legOf(e,.9)).filter(Boolean);cands.forEach(l=>l.q=l.p+(l.e.sd?.08:0));cands.sort((a,b)=>b.q-a.q);
-  let pool=cands.filter(l=>l.p>=.62);if(pool.length<5)pool=cands.filter(l=>l.p>=.57);if(pool.length<5)pool=cands.slice(0,10);
-  S.cseed=(S.cseed||0)+1;let c=pickSafe(pool,S.cseed,5);
-  if(c.legs.length<2){cbox('<div class="bg-slate-900/85 border border-white/10 rounded-2xl p-4 text-sm text-slate-300">Il n\'y a presque plus de matchs de 1re et 2e division à venir aujourd\'hui. Reviens demain matin pour un nouveau coupon.</div>');return}
-  const t0=Date.now();
-  for(let i=0;i<Math.min(5,c.legs.length)&&Date.now()-t0<45000;i++){loadBox(`⏳ Analyse approfondie : forme des 5 derniers matchs (${i+1}/${Math.min(5,c.legs.length)})...`);try{await loadStats(c.legs[i].e)}catch(x){}}
-  const legs=c.legs.map(l=>legOf(l.e,.9)||l);c={legs,tot:legs.reduce((a,l)=>a*l.od,1),prob:legs.reduce((a,l)=>a*l.p,1)};
+  loadBox('⏳ Analyse approfondie des grands championnats...');
+  const up=bigPool(S.events.filter(upc));await prepSD(up,5);
+  const cands=up.map(e=>({e,mk:predict(e).markets,big:bigScore(e)>=3}));
+  S.cseed=(S.cseed||0)+1;let c=buildVar(cands,S.cseed,5,1.4,.58,.88);
+  if(c.legs.length<2)c=buildVar(cands,S.cseed,5,1.4,.55,.92);
+  if(c.legs.length<2){cbox('<div class="bg-slate-900/85 border border-white/10 rounded-2xl p-4 text-sm text-slate-300">Il n\'y a presque plus de matchs de grands championnats à venir aujourd\'hui. Reviens demain matin pour un nouveau coupon.</div>');return}
+  const t0=Date.now(),n=Math.min(4,c.legs.length);
+  for(let i=0;i<n&&Date.now()-t0<40000;i++){loadBox(`⏳ Analyse approfondie : forme des 5 derniers matchs (${i+1}/${n})...`);
+    try{await loadStats(c.legs[i].e);const m=predict(c.legs[i].e).markets.find(x=>x.t===c.legs[i].t);if(m){c.legs[i].p=m.p;c.legs[i].od=Math.max(1.05,Math.round(93/m.p)/100)}}catch(x){}}
+  c.tot=c.legs.reduce((a,l)=>a*l.od,1);c.prob=c.legs.reduce((a,l)=>a*l.p,1);
   cbox(couponHTML(c,'Coupon cote 5 • Analyse approfondie',true));
 }
 function showPay(msg){
