@@ -307,6 +307,9 @@ const crank=e=>{const l=lgOf(e.country);return l?LG.indexOf(l):999};
 const PAY_URL='';             // ← lien de paiement (Wave, Orange Money, PayPal...)
 const PRICE_TXT='300 FCFA';   // ← prix du Pass du jour (à modifier si besoin)
 const PAY_NUMS=[['Wave','0797525324'],['Moov Money','0140917468']]; // numéros de paiement
+const AFF_URL='https://reffpa.com/L?';  // ← ton lien d'affiliation COMPLET (copie-le avec l'icône de copie de ton espace partenaire)
+const AFF_NAME='1xBet';                 // ← nom du bookmaker du lien (1xBet ou Melbet)
+const PROMO='Lavero225';                // ← ton code promo
 const WA_NUM='2250797525324'; // WhatsApp du service (+225 07 97 52 53 24)
 const BIG1=[39,140,135,78,61,2,3,848],BIG2=[88,94,144,203,71,128,40,141,136,79,62,179,307,253,262,45,143,137,81,66];
 function bigScore(e){const id=e.leagueId;if(BIG1.includes(id))return 3;if(BIG2.includes(id))return 2;
@@ -354,6 +357,10 @@ function couponHTML(c,title){
    <div class="flex items-center justify-between bg-amber-400/10 border border-amber-400/30 rounded-xl p-3"><div><div class="text-[10px] text-slate-400 uppercase font-bold">Cote totale estimée</div><div class="font-display text-2xl font-extrabold text-amber-300">${c.tot.toFixed(2)}</div></div><div class="text-right"><div class="text-[10px] text-slate-400 uppercase font-bold">Chance de réussite</div><div class="font-display text-2xl font-extrabold text-white">${(c.prob*100).toFixed(1)}%</div></div></div>
    <div class="text-[10px] text-slate-500 leading-snug">Cotes estimées par le modèle : les cotes réelles des bookmakers sont différentes. Corners, tirs cadrés et cartons sont des estimations moins fiables que les buts et les résultats. Aucun résultat ni gain n'est garanti : un coupon peut perdre. Réservé aux +18 ans, joue avec modération.</div></div>`;
 }
+const affHTML=()=>`<div class="bg-slate-900/90 border border-emerald-400/30 rounded-3xl p-4 space-y-2 mt-3"><div class="font-display text-base font-extrabold text-emerald-300">🎯 Joue ce coupon sur ${AFF_NAME}</div>
+  <div class="flex items-center justify-between bg-slate-950/80 rounded-xl p-3"><div><div class="text-[10px] text-slate-500 uppercase font-bold">Code promo</div><div class="font-display text-lg font-extrabold text-white">${PROMO}</div></div><button data-copy="${PROMO}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Copier</button></div>
+  <a href="${AFF_URL}" target="_blank" rel="noopener sponsored" class="block text-center py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-display font-extrabold text-sm">Ouvrir ${AFF_NAME}</a>
+  <div class="text-[10px] text-slate-500 leading-snug">Lien partenaire : nous pouvons être rémunérés si tu t'inscris. Réservé aux +18 ans. Vérifie que les paris en ligne sont autorisés dans ton pays. Les paris comportent des risques, joue avec modération.</div></div>`;
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const pushBtnHTML=()=>pushOK()&&!ls.get('lp_push',0)?`<button data-cp="push" class="w-full mt-3 py-2.5 rounded-xl border border-cyan-400/40 text-cyan-300 text-sm font-bold">🔔 Me prévenir quand les coupons sont prêts</button>`:'';
 const paidToday=()=>(ls.get('lp_paid',{})||{}).day===dayKey();
@@ -363,7 +370,7 @@ async function showDaily(){
   let j;try{j=await jget('/coupons')}catch(x){cbox(msgBox('Connexion impossible, réessaie dans un instant.'));return}
   if(j.error){cbox(msgBox('Service des coupons indisponible pour le moment.'));return}
   if(!j.published){cbox(msgBox('⏳ Les coupons du jour ne sont pas encore publiés. Ils sont identiques pour tout le monde et arrivent chaque jour : reviens plus tard.')+pushBtnHTML());return}
-  cbox(couponHTML(j.free,'Coupon cote 20 • Analysé • Gratuit')+offerHTML()+pushBtnHTML());
+  cbox(couponHTML(j.free,'Coupon cote 20 • Analysé • Gratuit')+offerHTML()+affHTML()+pushBtnHTML());
 }
 async function showPaid(){
   const pd=ls.get('lp_paid',{})||{};if(pd.day!==dayKey()||!pd.code){showPay();return}
@@ -371,7 +378,7 @@ async function showPaid(){
   let j;try{j=await jget(`/paid?code=${encodeURIComponent(pd.code)}&dev=${devId()}`)}catch(x){cbox(msgBox('Connexion impossible, réessaie.'));return}
   if(!j.ok){showPay(j.reason==='device'?'Ce code est déjà utilisé sur un autre appareil.':j.reason==='expired'?'Ce code a déjà été utilisé un autre jour.':'Code invalide.');return}
   if(!j.paid){cbox(msgBox('⏳ Les coupons cote 5 du jour ne sont pas encore publiés. Reviens plus tard.')+pushBtnHTML());return}
-  cbox(j.paid.map((c,i)=>couponHTML(c,`Coupon cote 5 n°${i+1} • Analyse approfondie`)).join('<div class="h-3"></div>'));
+  cbox(j.paid.map((c,i)=>couponHTML(c,`Coupon cote 5 n°${i+1} • Analyse approfondie`)).join('<div class="h-3"></div>')+affHTML());
 }
 function showPay(msg){
   const wa=WA_NUM?`https://wa.me/${WA_NUM}?text=${encodeURIComponent('Bonjour, j\'ai payé le Pass du jour LAVERO PREDICTOR. Voici ma preuve de paiement.')}`:'';
@@ -459,7 +466,7 @@ function render(){
   if(shown.length>S.lim)$('list').insertAdjacentHTML('beforeend',`<button data-more class="w-full py-3 rounded-2xl border border-cyan-400/40 text-cyan-300 text-sm font-bold">Afficher plus (${shown.length-S.lim})</button>`);
 }
 document.addEventListener('click',ev=>{
-  const cpy=ev.target.closest('[data-copy]');if(cpy){try{navigator.clipboard.writeText(cpy.dataset.copy)}catch(x){}toast('Numéro copié');return}
+  const cpy=ev.target.closest('[data-copy]');if(cpy){try{navigator.clipboard.writeText(cpy.dataset.copy)}catch(x){}toast('Copié ✅');return}
   const tb=ev.target.closest('[data-t]');if(tb){S.tier=tb.dataset.t;S.lim=40;return render()}
   const cp=ev.target.closest('[data-cp]');if(cp){const k=cp.dataset.cp;if(k==='close')$('coupon').innerHTML='';else if(k==='pay')showPay();else if(k==='unlock')doUnlock();else if(k==='p5')showPaid();else if(k==='push')enablePush();else showDaily();return}
   const ad=ev.target.closest('[data-ad]');if(ad){adminPublish();return}
