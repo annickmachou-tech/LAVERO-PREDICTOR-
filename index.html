@@ -309,7 +309,9 @@ const PRICE_TXT='300 FCFA';   // ← prix du Pass du jour (à modifier si besoin
 const PAY_NUMS=[['Wave','0797525324'],['Moov Money','0140917468']]; // numéros de paiement
 const AFF_URL='https://reffpa.com/L?';  // ← ton lien d'affiliation COMPLET (copie-le avec l'icône de copie de ton espace partenaire)
 const AFF_NAME='1xBet';                 // ← nom du bookmaker du lien (1xBet ou Melbet)
-const PROMO='Lavero225';                // ← ton code promo
+const PROMO='Lavero225';
+const APP_ANDROID='https://appsharing.net/536d'; // téléchargement de l'application Android
+const APP_IOS='https://appsharing.net/2c5d';     // téléchargement de l'application iPhone                // ← ton code promo
 const WA_NUM='2250797525324'; // WhatsApp du service (+225 07 97 52 53 24)
 const BIG1=[39,140,135,78,61,2,3,848],BIG2=[88,94,144,203,71,128,40,141,136,79,62,179,307,253,262,45,143,137,81,66];
 function bigScore(e){const id=e.leagueId;if(BIG1.includes(id))return 3;if(BIG2.includes(id))return 2;
@@ -355,11 +357,14 @@ function couponHTML(c,title){
    <div class="flex items-center justify-between"><div class="font-display text-base font-extrabold text-amber-300">🎫 ${title}</div><button data-cp="close" class="text-xs text-slate-400">Fermer ✕</button></div>
    ${c.legs.map(l=>`<div class="bg-slate-950/80 rounded-xl p-3 flex items-center justify-between gap-3"><div class="min-w-0"><div class="text-[10px] text-slate-500 truncate">${l.e.league} • ${l.e.time||''}</div><div class="text-xs text-slate-300 truncate">${l.e.home} vs ${l.e.away}</div><div class="text-sm font-bold text-white">${l.t}</div>${l.w?`<div class="text-[10px] text-slate-500 mt-0.5">${l.w}</div>`:''}</div><div class="font-display text-lg font-extrabold text-amber-300 shrink-0">${l.od.toFixed(2)}</div></div>`).join('')}
    <div class="flex items-center justify-between bg-amber-400/10 border border-amber-400/30 rounded-xl p-3"><div><div class="text-[10px] text-slate-400 uppercase font-bold">Cote totale estimée</div><div class="font-display text-2xl font-extrabold text-amber-300">${c.tot.toFixed(2)}</div></div><div class="text-right"><div class="text-[10px] text-slate-400 uppercase font-bold">Chance de réussite</div><div class="font-display text-2xl font-extrabold text-white">${(c.prob*100).toFixed(1)}%</div></div></div>
+   ${c.real?`<div class="text-xs text-slate-300 bg-slate-950/80 rounded-xl p-3">Cote réelle sur ${AFF_NAME} : <b class="text-amber-300 text-base">${c.real}</b></div>`:''}
+   ${c.code?`<div class="bg-emerald-500/10 border border-emerald-400/30 rounded-xl p-3 space-y-1"><div class="flex items-center justify-between"><div><div class="text-[10px] text-slate-400 uppercase font-bold">Code coupon ${AFF_NAME}</div><div class="font-display text-lg font-extrabold text-white break-all">${c.code}</div></div><button data-copy="${c.code}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shrink-0">Copier</button></div><div class="text-[10px] text-slate-400 leading-snug">Dans l'application ${AFF_NAME}, utilise l'option pour charger un coupon avec un code (l'intitulé peut varier) et colle le code. Les cotes peuvent avoir changé : vérifie avant de valider.</div></div>`:''}
    <div class="text-[10px] text-slate-500 leading-snug">Cotes estimées par le modèle : les cotes réelles des bookmakers sont différentes. Corners, tirs cadrés et cartons sont des estimations moins fiables que les buts et les résultats. Aucun résultat ni gain n'est garanti : un coupon peut perdre. Réservé aux +18 ans, joue avec modération.</div></div>`;
 }
 const affHTML=()=>`<div class="bg-slate-900/90 border border-emerald-400/30 rounded-3xl p-4 space-y-2 mt-3"><div class="font-display text-base font-extrabold text-emerald-300">🎯 Joue ce coupon sur ${AFF_NAME}</div>
   <div class="flex items-center justify-between bg-slate-950/80 rounded-xl p-3"><div><div class="text-[10px] text-slate-500 uppercase font-bold">Code promo</div><div class="font-display text-lg font-extrabold text-white">${PROMO}</div></div><button data-copy="${PROMO}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Copier</button></div>
-  ${AFF_URL&&!/\?$/.test(AFF_URL)?`<a href="${AFF_URL}" target="_blank" rel="noopener sponsored" class="block text-center py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-display font-extrabold text-sm">Ouvrir ${AFF_NAME}</a>`:`<div class="text-xs text-slate-400">Inscris-toi sur ${AFF_NAME} et entre le code promo ci-dessus.</div>`}
+  <div class="grid grid-cols-2 gap-2"><a href="${APP_ANDROID}" target="_blank" rel="noopener sponsored" class="block text-center py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-display font-extrabold text-xs">📱 App ${AFF_NAME} Android</a><a href="${APP_IOS}" target="_blank" rel="noopener sponsored" class="block text-center py-2.5 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 text-slate-950 font-display font-extrabold text-xs"> App ${AFF_NAME} iPhone</a></div>
+  ${AFF_URL&&!/\?$/.test(AFF_URL)?`<a href="${AFF_URL}" target="_blank" rel="noopener sponsored" class="block text-center py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-display font-extrabold text-sm">Ouvrir ${AFF_NAME}</a>`:`<div class="text-xs text-slate-400">Installe l'application, inscris-toi et entre le code promo ci-dessus.</div>`}
   <div class="text-[10px] text-slate-500 leading-snug">Lien partenaire : nous pouvons être rémunérés si tu t'inscris. Réservé aux +18 ans. Vérifie que les paris en ligne sont autorisés dans ton pays. Les paris comportent des risques, joue avec modération.</div></div>`;
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const pushBtnHTML=()=>pushOK()&&!ls.get('lp_push',0)?`<button data-cp="push" class="w-full mt-3 py-2.5 rounded-xl border border-cyan-400/40 text-cyan-300 text-sm font-bold">🔔 Me prévenir quand les coupons sont prêts</button>`:'';
@@ -414,7 +419,10 @@ async function enablePush(){
 const ser=c=>({tot:c.tot,prob:c.prob,legs:c.legs.map(l=>({e:{league:l.e.league,time:l.e.time,home:l.e.home,away:l.e.away},t:l.t,od:l.od,p:l.p,w:l.e.sd?`5 derniers : ${l.e.home} ${wl(l.e.sd.h)} • ${l.e.away} ${wl(l.e.sd.a)}`:''}))});
 function adminPanel(){
   if(location.hash!=='#admin')return;
-  cbox(`<div class="bg-slate-900/90 border border-rose-400/40 rounded-3xl p-4 space-y-2"><div class="font-display text-base font-extrabold text-rose-300">🛠️ Espace admin</div><input id="admKey" type="password" placeholder="Clé admin" value="${localStorage.getItem('lp_adm')||''}" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2.5 text-sm focus:outline-none"><button data-ad="pub" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-display font-extrabold text-sm">Générer et publier les coupons du jour</button><div id="admLog" class="text-xs text-slate-400 whitespace-pre-line">Un seul envoi par jour. Compte 2 à 3 minutes.</div></div>`);
+  cbox(`<div class="bg-slate-900/90 border border-rose-400/40 rounded-3xl p-4 space-y-2"><div class="font-display text-base font-extrabold text-rose-300">🛠️ Espace admin</div><input id="admKey" type="password" placeholder="Clé admin" value="${localStorage.getItem('lp_adm')||''}" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2.5 text-sm focus:outline-none"><button data-ad="pub" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-display font-extrabold text-sm">Générer et publier les coupons du jour</button><div class="pt-2 text-xs text-slate-300 font-bold">Après publication : codes coupon et cotes réelles (créés dans l'app ${AFF_NAME})</div>
+  ${['Cote 20 (gratuit)','Cote 5 n°1','Cote 5 n°2'].map((n,i)=>`<div class="flex gap-2"><input id="cd${i}" placeholder="Code ${n}" class="flex-1 min-w-0 bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs focus:outline-none"><input id="cr${i}" placeholder="Cote" inputmode="decimal" class="w-20 bg-slate-950 border border-white/15 rounded-xl px-2 py-2 text-xs focus:outline-none"></div>`).join('')}
+  <button data-ad="codes" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-display font-extrabold text-sm">Enregistrer les codes</button>
+  <div id="admLog" class="text-xs text-slate-400 whitespace-pre-line">Un seul envoi par jour. Compte 2 à 3 minutes.</div></div>`);
 }
 async function adminPublish(){
   const log=t=>{$('admLog').textContent=t},key=($('admKey').value||'').trim();if(!key){log('Entre la clé admin.');return}
@@ -438,6 +446,14 @@ async function adminPublish(){
     while(skip!==null){const n=await jget(`/admin/notify?key=${encodeURIComponent(key)}&skip=${skip}`);sent+=n.sent||0;skip=n.next??null}
     log(`✅ Coupons publiés pour tout le monde. Notifications envoyées : ${sent}.`)
   }catch(x){log('Erreur : '+(x.message||x))}
+}
+async function adminCodes(){
+  const log=t=>{$('admLog').textContent=t},key=($('admKey').value||'').trim(),g=id=>($(id).value||'').trim();
+  if(!key){log('Entre la clé admin.');return}
+  const it=i=>({code:g('cd'+i).toUpperCase(),real:parseFloat(g('cr'+i).replace(',','.'))||null});
+  try{const r=await(await fetch(RELAY+'/admin/codes',{method:'POST',body:JSON.stringify({key,free:it(0),paid:[it(1),it(2)]})})).json();
+    log(r.ok?'✅ Codes enregistrés : ils s\'affichent maintenant sous les coupons.':'Refusé : '+(r.reason||r.error||'erreur'))}
+  catch(x){log('Erreur : '+(x.message||x))}
 }
 $('couponBtn').onclick=showDaily;
 addEventListener('hashchange',adminPanel);addEventListener('DOMContentLoaded',adminPanel);
@@ -469,7 +485,7 @@ document.addEventListener('click',ev=>{
   const cpy=ev.target.closest('[data-copy]');if(cpy){try{navigator.clipboard.writeText(cpy.dataset.copy)}catch(x){}toast('Copié ✅');return}
   const tb=ev.target.closest('[data-t]');if(tb){S.tier=tb.dataset.t;S.lim=40;return render()}
   const cp=ev.target.closest('[data-cp]');if(cp){const k=cp.dataset.cp;if(k==='close')$('coupon').innerHTML='';else if(k==='pay')showPay();else if(k==='unlock')doUnlock();else if(k==='p5')showPaid();else if(k==='push')enablePush();else showDaily();return}
-  const ad=ev.target.closest('[data-ad]');if(ad){adminPublish();return}
+  const ad=ev.target.closest('[data-ad]');if(ad){if(ad.dataset.ad==='codes')adminCodes();else adminPublish();return}
   const c=ev.target.closest('[data-c]');if(c){S.country=c.dataset.c;S.lim=40;return render()}
   if(ev.target.closest('[data-more]')){S.lim+=40;return render()}
   const b=ev.target.closest('[data-d]');if(!b)return;
