@@ -124,7 +124,7 @@ async function load(force){
   $('status').textContent='⏳ Mise à jour des matchs du jour...';
   let ev=[],sim=false,real=false;
   if(RELAY){try{const r=await fetch(RELAY+'/fixtures?date='+today+'&timezone='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)),j=await r.json();
-    ev=(j.response||[]).map(f=>({id:f.fixture.id,home:f.teams.home.name,away:f.teams.away.name,homeId:f.teams.home.id,awayId:f.teams.away.id,league:f.league.name,leagueId:f.league.id,status:f.fixture.status.short,hs:f.goals.home,as:f.goals.away,season:f.league.season,country:f.league.country,time:new Date(f.fixture.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}));real=ev.length>0}catch(e){}}
+    ev=(j.response||[]).map(f=>({id:f.fixture.id,home:f.teams.home.name,away:f.teams.away.name,homeId:f.teams.home.id,awayId:f.teams.away.id,league:f.league.name,leagueId:f.league.id,date:f.fixture.date,status:f.fixture.status.short,hs:f.goals.home,as:f.goals.away,season:f.league.season,country:f.league.country,time:new Date(f.fixture.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}));real=ev.length>0}catch(e){}}
   if(!ev.length)try{ev=(await getDay(today)).map(norm).filter(e=>e.home&&e.away)}catch(e){}
   if(!ev.length){ev=simFixtures();sim=true}
   const fin=e=>['FT','AET','PEN','PST','CANC','ABD','AWD','WO'].includes(e.status);ev.sort((a,b)=>fin(a)-fin(b)||(a.time||'').localeCompare(b.time||''));
@@ -328,7 +328,7 @@ function buildVar(cands,seed,target,pref,minP,maxP){
     if(bb){legs.push(bb);tot*=bb.od}}
   return{legs,tot,prob:legs.reduce((a,l)=>a*l.p,1)};
 }
-const upc=e=>!e.status||['NS','TBD'].includes(e.status);
+const upc=e=>(!e.status||['NS','TBD'].includes(e.status))&&(!e.date||new Date(e.date)>Date.now());
 function legOf(e,max=.8){const p=predict(e),o=[{t:'Victoire '+e.home,p:p.pH},{t:'Victoire '+e.away,p:p.pA},{t:e.home+' ne perd pas',p:p.pH+p.pD},{t:e.away+' ne perd pas',p:p.pD+p.pA},{t:'Plus de 2.5 buts',p:p.ov},{t:'Moins de 2.5 buts',p:1-p.ov}].filter(x=>x.p>=.55&&x.p<=max).sort((a,b)=>b.p-a.p)[0];
   return o?{e,t:o.t,p:o.p,od:Math.max(1.05,Math.round(93/o.p)/100)}:null}
 function pickCoupon(pool,seed,target=20,pref=1.65){
@@ -368,7 +368,9 @@ const affHTML=()=>`<div class="bg-slate-900/90 border border-emerald-400/30 roun
   <div class="text-[10px] text-slate-500 leading-snug">Lien partenaire : nous pouvons être rémunérés si tu t'inscris. Réservé aux +18 ans. Vérifie que les paris en ligne sont autorisés dans ton pays. Les paris comportent des risques, joue avec modération.</div></div>`;
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const pushBtnHTML=()=>pushOK()&&!ls.get('lp_push',0)?`<button data-cp="push" class="w-full mt-3 py-2.5 rounded-xl border border-cyan-400/40 text-cyan-300 text-sm font-bold">🔔 Me prévenir quand les coupons sont prêts</button>`:'';
-const paidToday=()=>(ls.get('lp_paid',{})||{}).day===dayKey();
+const isAdmin=()=>{try{return !!localStorage.getItem('lp_adm')}catch(e){return false}};
+const paidToday=()=>isAdmin()||(ls.get('lp_paid',{})||{}).day===dayKey();
+const paidView=paid=>paid?paid.map((c,i)=>couponHTML(c,`Coupon cote 5 n°${i+1} • Analyse approfondie`)).join('<div class="h-3"></div>')+affHTML():msgBox('⏳ Les coupons cote 5 du jour ne sont pas encore publiés.')+pushBtnHTML();
 const offerHTML=()=>`<div class="bg-slate-900/90 border border-violet-400/40 rounded-3xl p-4 space-y-2 mt-3"><div class="font-display text-base font-extrabold text-violet-300">🔒 2 coupons cote 5 • Analyse approfondie</div><div class="text-xs text-slate-300 leading-snug">Deux coupons cote 5 du jour, moins risqués que le cote 20 : sélections variées dans les grands championnats, avec la forme des 5 derniers matchs. Aucun gain n'est garanti.</div><button data-cp="${paidToday()?'p5':'pay'}" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 text-white font-display font-extrabold text-sm">${paidToday()?'Voir mes 2 coupons cote 5':'Débloquer • '+PRICE_TXT}</button></div>`;
 async function showDaily(){
   loadBox('⏳ Chargement des coupons du jour...');
@@ -378,6 +380,11 @@ async function showDaily(){
   cbox(couponHTML(j.free,'Coupon cote 20 • Analysé • Gratuit')+offerHTML()+affHTML()+pushBtnHTML());
 }
 async function showPaid(){
+  if(isAdmin()){ // l'admin voit les coupons sans code
+    loadBox('⏳ Chargement des coupons cote 5 (admin)...');
+    try{const j=await(await fetch(RELAY+'/admin/paid',{method:'POST',body:JSON.stringify({key:localStorage.getItem('lp_adm')})})).json();
+      if(j.ok){cbox(paidView(j.paid));return}}catch(x){}
+    cbox(msgBox('Clé admin refusée : ouvre l\'espace admin (#admin) et entre-la à nouveau.'));return}
   const pd=ls.get('lp_paid',{})||{};if(pd.day!==dayKey()||!pd.code){showPay();return}
   loadBox('⏳ Chargement de tes coupons cote 5...');
   let j;try{j=await jget(`/paid?code=${encodeURIComponent(pd.code)}&dev=${devId()}`)}catch(x){cbox(msgBox('Connexion impossible, réessaie.'));return}
@@ -416,10 +423,12 @@ async function enablePush(){
   catch(x){toast('Activation impossible : '+(x.message||'erreur'))}
 }
 // ---- espace admin (ouvre l'app avec #admin à la fin de l'adresse) ----
-const ser=c=>({tot:c.tot,prob:c.prob,legs:c.legs.map(l=>({e:{league:l.e.league,time:l.e.time,home:l.e.home,away:l.e.away},t:l.t,od:l.od,p:l.p,w:l.e.sd?`5 derniers : ${l.e.home} ${wl(l.e.sd.h)} • ${l.e.away} ${wl(l.e.sd.a)}`:''}))});
+const ser=c=>({tot:c.tot,prob:c.prob,legs:c.legs.map(l=>({e:{league:l.e.league,time:(l.e.date?new Date(l.e.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})+' ':'')+(l.e.time||''),home:l.e.home,away:l.e.away},t:l.t,od:l.od,p:l.p,w:l.e.sd?`5 derniers : ${l.e.home} ${wl(l.e.sd.h)} • ${l.e.away} ${wl(l.e.sd.a)}`:''}))});
 function adminPanel(){
   if(location.hash!=='#admin')return;
-  cbox(`<div class="bg-slate-900/90 border border-rose-400/40 rounded-3xl p-4 space-y-2"><div class="font-display text-base font-extrabold text-rose-300">🛠️ Espace admin</div><input id="admKey" type="password" placeholder="Clé admin" value="${localStorage.getItem('lp_adm')||''}" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2.5 text-sm focus:outline-none"><button data-ad="pub" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-display font-extrabold text-sm">Générer et publier les coupons du jour</button><div class="pt-2 text-xs text-slate-300 font-bold">Après publication : codes coupon et cotes réelles (créés dans l'app ${AFF_NAME})</div>
+  cbox(`<div class="bg-slate-900/90 border border-rose-400/40 rounded-3xl p-4 space-y-2"><div class="font-display text-base font-extrabold text-rose-300">🛠️ Espace admin</div><input id="admKey" type="password" placeholder="Clé admin" value="${localStorage.getItem('lp_adm')||''}" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2.5 text-sm focus:outline-none"><button data-ad="view" class="w-full py-2.5 rounded-xl bg-slate-700 text-white font-display font-extrabold text-sm">👁️ Voir les coupons cote 5 (sans code)</button>
+  <button data-ad="pub" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-display font-extrabold text-sm">Générer et publier les coupons du jour</button><label class="flex items-center gap-2 text-xs text-slate-400"><input id="admForce" type="checkbox"> Remplacer les coupons déjà publiés (pour corriger une erreur)</label>
+  <div class="pt-2 text-xs text-slate-300 font-bold">Après publication : codes coupon et cotes réelles (créés dans l'app ${AFF_NAME})</div>
   ${['Cote 20 (gratuit)','Cote 5 n°1','Cote 5 n°2'].map((n,i)=>`<div class="flex gap-2"><input id="cd${i}" placeholder="Code ${n}" class="flex-1 min-w-0 bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs focus:outline-none"><input id="cr${i}" placeholder="Cote" inputmode="decimal" class="w-20 bg-slate-950 border border-white/15 rounded-xl px-2 py-2 text-xs focus:outline-none"></div>`).join('')}
   <button data-ad="codes" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-display font-extrabold text-sm">Enregistrer les codes</button>
   <div id="admLog" class="text-xs text-slate-400 whitespace-pre-line">Un seul envoi par jour. Compte 2 à 3 minutes.</div></div>`);
@@ -428,7 +437,12 @@ async function adminPublish(){
   const log=t=>{$('admLog').textContent=t},key=($('admKey').value||'').trim();if(!key){log('Entre la clé admin.');return}
   try{localStorage.setItem('lp_adm',key)}catch(e){}
   try{
-    const chk=await jget('/coupons');if(chk.published){log('Les coupons du jour sont déjà publiés (un seul envoi par jour).');return}
+    const force=!!$('admForce').checked;
+    const chk=await jget('/coupons');if(chk.published&&!force){log('Les coupons du jour sont déjà publiés. Pour les corriger, coche « Remplacer les coupons déjà publiés ».');return}
+    log('0/4 Actualisation des matchs du jour...');
+    await load(true);
+    if(S.sim||!S.events.some(e=>e.leagueId)){log('Les vrais matchs du jour ne se sont pas chargés (mode simulation). Vérifie ta connexion, puis réessaie.');return}
+    log(`Matchs à venir trouvés : ${S.events.filter(upc).length}`);
     log('1/4 Classements des grands championnats...');
     const up=bigPool(S.events.filter(upc));await prepSD(up,5);
     const cands=up.map(e=>({e,mk:predict(e).markets,big:bigScore(e)>=3})),seed=+dayKey().replace(/-/g,'')%100000;
@@ -440,8 +454,9 @@ async function adminPublish(){
     for(let i=0;i<all.length;i++){log(`2/4 Analyse des 5 derniers matchs (${i+1}/${all.length})...`);try{await loadStats(all[i])}catch(x){}}
     const fin=c=>{c.legs.forEach(l=>{const m=predict(l.e).markets.find(x=>x.t===l.t);if(m){l.p=m.p;l.od=Math.max(1.05,Math.round(93/m.p)/100)}});c.tot=c.legs.reduce((s,l)=>s*l.od,1);c.prob=c.legs.reduce((s,l)=>s*l.p,1);return c};
     log('3/4 Publication...');
-    const r=await(await fetch(RELAY+'/admin/publish',{method:'POST',body:JSON.stringify({key,free:ser(fin(c20)),paid:[ser(fin(a)),ser(fin(b))]})})).json();
+    const r=await(await fetch(RELAY+'/admin/publish',{method:'POST',body:JSON.stringify({key,force,free:ser(fin(c20)),paid:[ser(fin(a)),ser(fin(b))]})})).json();
     if(!r.ok){log('Refusé : '+(r.reason||r.error||'erreur'));return}
+    if(force){log('✅ Coupons remplacés (sans nouvelle notification). Pense à ré-enregistrer les codes coupon.');return}
     log('4/4 Envoi des notifications...');let skip=0,sent=0;
     while(skip!==null){const n=await jget(`/admin/notify?key=${encodeURIComponent(key)}&skip=${skip}`);sent+=n.sent||0;skip=n.next??null}
     log(`✅ Coupons publiés pour tout le monde. Notifications envoyées : ${sent}.`)
@@ -485,7 +500,7 @@ document.addEventListener('click',ev=>{
   const cpy=ev.target.closest('[data-copy]');if(cpy){try{navigator.clipboard.writeText(cpy.dataset.copy)}catch(x){}toast('Copié ✅');return}
   const tb=ev.target.closest('[data-t]');if(tb){S.tier=tb.dataset.t;S.lim=40;return render()}
   const cp=ev.target.closest('[data-cp]');if(cp){const k=cp.dataset.cp;if(k==='close')$('coupon').innerHTML='';else if(k==='pay')showPay();else if(k==='unlock')doUnlock();else if(k==='p5')showPaid();else if(k==='push')enablePush();else showDaily();return}
-  const ad=ev.target.closest('[data-ad]');if(ad){if(ad.dataset.ad==='codes')adminCodes();else adminPublish();return}
+  const ad=ev.target.closest('[data-ad]');if(ad){const k=ad.dataset.ad;if(k==='codes')adminCodes();else if(k==='view'){const v=(($('admKey')||{}).value||'').trim();if(!v){$('admLog').textContent='Entre la clé admin.';return}try{localStorage.setItem('lp_adm',v)}catch(e){}showPaid()}else adminPublish();return}
   const c=ev.target.closest('[data-c]');if(c){S.country=c.dataset.c;S.lim=40;return render()}
   if(ev.target.closest('[data-more]')){S.lim+=40;return render()}
   const b=ev.target.closest('[data-d]');if(!b)return;
